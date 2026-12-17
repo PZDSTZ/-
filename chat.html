@@ -1,0 +1,1314 @@
+<!DOCTYPE html>
+<html lang="zh-cn">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
+    <title>在线客服 - 盼之代售</title>
+    <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+    <style>
+        :root {
+            --primary: #f50032;
+            --bg: #f4f5f7;
+            --text: #1a1a1a;
+            --sub: #8a8f99;
+            --border: #eee;
+        }
+        * { box-sizing: border-box; margin: 0; padding: 0; -webkit-tap-highlight-color: transparent; }
+        html, body { height: 100%; height: 100dvh; overflow: hidden; }
+        body { background: var(--bg); font-family: -apple-system, BlinkMacSystemFont, "PingFang SC", sans-serif; display: flex; flex-direction: column; }
+
+        /* 顶部导航栏 */
+        .header { background: #fff; padding: 12px 15px; display: flex; align-items: center; justify-content: space-between; flex-shrink: 0; z-index: 100; border-bottom: 1px solid var(--border); }
+        .header-left { display: flex; align-items: center; gap: 10px; min-width: 0; }
+        .back-btn { font-size: 24px; color: #333; cursor: pointer; padding-right: 5px; line-height: 1; margin-top: -3px; flex-shrink: 0; }
+        .header-info { min-width: 0; }
+        .header-info h2 { font-size: 16px; font-weight: 600; color: var(--text); display: flex; align-items: center; gap: 6px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+
+        /* 纯代码生成的官方标签 */
+        .official-badge {
+            display: inline-flex;
+            align-items: center;
+            background: #fff2ec;
+            color: #ff7a3d;
+            font-size: 10px;
+            font-weight: bold;
+            padding: 2px 6px;
+            border-radius: 4px;
+            border: 1px solid #ffd6c2;
+            flex-shrink: 0;
+        }
+        .official-badge::before {
+            content: '✓';
+            background: #ff7a3d;
+            color: #fff;
+            border-radius: 50%;
+            width: 10px;
+            height: 10px;
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 8px;
+            margin-right: 3px;
+        }
+
+        .header-status { font-size: 12px; color: var(--sub); margin-top: 2px; }
+        .header-status span { color: #2f9e44; margin-right: 6px; }
+        .header-right { font-size: 20px; color: #333; cursor: pointer; font-weight: bold; line-height: 1; flex-shrink: 0; }
+
+        /* 聊天记录区 */
+        .chat-box { flex: 1; min-height: 0; overflow-y: auto; -webkit-overflow-scrolling: touch; padding: 14px 12px; display: flex; flex-direction: column; gap: 12px; }
+        #msgzone { display: flex; flex-direction: column; gap: 12px; width: 100%; }
+
+        /* 更多历史消息 */
+        .history-tip { text-align: center; margin-bottom: 4px; }
+        .history-tip span { background: #f0f0f0; color: #666; font-size: 12px; padding: 6px 16px; border-radius: 16px; display: inline-flex; align-items: center; gap: 4px; }
+
+        /* 消息气泡 */
+        .msg { display: flex; align-items: flex-start; align-self: flex-start; width: fit-content; max-width: 85%; }
+        .msg.mine { align-self: flex-end; flex-direction: row-reverse; }
+
+        /* 头像图片样式 */
+        .msg .avatar-img { width: 38px; height: 38px; border-radius: 50%; flex-shrink: 0; object-fit: cover; border: 1px solid #eee; background: #fff; }
+
+        .msg .content { background: #fff; padding: 9px 12px; border-radius: 8px; font-size: 15px; color: #333; line-height: 1.5; margin: 0 8px; word-break: break-word; overflow-wrap: anywhere; max-width: calc(100vw - 110px); box-shadow: 0 1px 2px rgba(0,0,0,0.03); }
+        .msg.mine .content { background: var(--primary); color: #fff; border-bottom-right-radius: 2px; }
+        .msg:not(.mine) .content { border-bottom-left-radius: 2px; }
+
+        /* 聊天内图片消息 */
+        .chat-img-msg { display: block; max-width: 145px; max-height: 155px; border-radius: 6px; object-fit: cover; cursor: zoom-in; }
+
+        /* 商品/订单卡片样式 */
+        .orders-crad { background: #fff; border-radius: 8px; padding: 8px; border: 1px solid #eee; width: 196px; max-width: 100%; color: #333; }
+        .orders-crad .title1 { font-size: 13px; margin: 0 0 6px 0; font-weight: bold; line-height: 1.35; }
+        .image-info { display: flex; gap: 8px; align-items: center; }
+        .image-info img { width: 48px; height: 48px; border-radius: 4px; object-fit: cover; flex-shrink: 0; cursor: zoom-in; }
+        .info-text1 { font-size: 11px; color: #666; margin: 0; line-height: 1.35; white-space: pre-line; }
+        .info-Price { font-size: 14px; color: var(--primary); font-weight: bold; margin: 3px 0 0 0; }
+        .order-card-shot { display: block; width: 100%; max-height: 115px; object-fit: cover; border-radius: 6px; margin-top: 6px; border: 1px solid #f0f0f0; cursor: zoom-in; }
+
+        /* 底部操作区 */
+        .bottom-area { background: #fff; padding: 10px 12px; padding-bottom: calc(10px + env(safe-area-inset-bottom)); border-top: 1px solid var(--border); flex-shrink: 0; }
+
+        /* 发送状态/错误提示条 */
+        .send-status-bar {
+            display: none;
+            font-size: 12px;
+            color: #dc2626;
+            background: #fef2f2;
+            border: 1px solid #fecaca;
+            border-radius: 6px;
+            padding: 6px 10px;
+            margin-bottom: 8px;
+            line-height: 1.4;
+        }
+
+        /* 快捷菜单 */
+        .quick-menu { display: flex; gap: 8px; overflow-x: auto; margin-bottom: 10px; scrollbar-width: none; }
+        .quick-menu::-webkit-scrollbar { display: none; }
+        .menu-btn { flex-shrink: 0; padding: 6px 12px; background: #f9f9f9; border: 1px solid #eee; border-radius: 6px; font-size: 13px; color: #333; cursor: pointer; display: flex; align-items: center; gap: 4px; }
+        .menu-btn svg { width: 14px; height: 14px; fill: none; stroke: currentColor; stroke-width: 2; }
+
+        /* 输入框区 */
+        .input-box { display: flex; align-items: center; gap: 8px; }
+        .input-wrapper { flex: 1; min-width: 0; background: #f4f5f7; border-radius: 20px; padding: 6px 6px 6px 14px; display: flex; align-items: center; gap: 6px; }
+        .input-wrapper input { flex: 1; min-width: 0; border: none; background: transparent; outline: none; font-size: 15px; color: #333; height: 32px; }
+        .input-wrapper input::placeholder { color: #b9bdc4; }
+
+        /* 发送按钮 */
+        .send-btn {
+            flex-shrink: 0;
+            height: 32px;
+            padding: 0 14px;
+            border-radius: 16px;
+            border: none;
+            background: var(--primary);
+            color: #fff;
+            font-size: 14px;
+            font-weight: 600;
+            cursor: pointer;
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+        }
+        .send-btn:active { opacity: 0.85; }
+        .send-btn:disabled { opacity: 0.6; cursor: not-allowed; }
+
+        .add-btn { width: 40px; height: 40px; border-radius: 50%; border: 1.5px solid #333; display: flex; align-items: center; justify-content: center; cursor: pointer; flex-shrink: 0; background: #fff; }
+        .add-btn svg { width: 22px; height: 22px; fill: none; stroke: #333; stroke-width: 1.6; }
+
+        /* 通用弹层与模态框 */
+        .modal-backdrop { display: none; position: fixed; inset: 0; background: rgba(0, 0, 0, 0.5); z-index: 1000; justify-content: center; align-items: center; padding: 16px; }
+        .modal-card { background: #fff; padding: 20px; border-radius: 12px; width: 100%; max-width: 350px; max-height: 88vh; overflow-y: auto; box-shadow: 0 10px 30px rgba(0,0,0,0.2); }
+        .modal-title { font-size: 16px; font-weight: 700; color: var(--text); margin-bottom: 14px; text-align: center; }
+        .score-grid { display: grid; grid-template-columns: repeat(5, 1fr); gap: 8px; margin-bottom: 14px; }
+        .score-btn { height: 38px; border-radius: 8px; border: 1px solid #e5e7eb; background: #f9fafb; color: #333; font-size: 14px; font-weight: 600; cursor: pointer; }
+        .score-btn:hover, .score-btn:active { background: var(--primary); color: #fff; border-color: var(--primary); }
+
+        .form-field { margin-bottom: 12px; }
+        .form-field label { display: block; font-size: 13px; font-weight: 600; color: #333; margin-bottom: 5px; }
+        .form-field input { width: 100%; height: 38px; border: 1px solid #ddd; border-radius: 6px; padding: 0 10px; font-size: 14px; outline: none; }
+        .form-field input:focus { border-color: var(--primary); }
+
+        /* 商品弹窗图片上传区 */
+        .goods-img-row { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
+        .btn-pick-goods-img {
+            padding: 7px 12px;
+            border-radius: 6px;
+            border: 1px dashed var(--primary);
+            background: #fff5f7;
+            color: var(--primary);
+            font-size: 12px;
+            font-weight: 600;
+            cursor: pointer;
+        }
+        .goods-img-preview {
+            display: none;
+            position: relative;
+            width: 58px;
+            height: 58px;
+            border-radius: 6px;
+            overflow: hidden;
+            border: 1px solid #ddd;
+            background: #fff;
+        }
+        .goods-img-preview img { width: 100%; height: 100%; object-fit: cover; display: block; cursor: zoom-in; }
+        .goods-img-remove {
+            position: absolute;
+            top: 2px;
+            right: 2px;
+            width: 16px;
+            height: 16px;
+            border-radius: 50%;
+            border: none;
+            background: rgba(0,0,0,0.65);
+            color: #fff;
+            font-size: 11px;
+            line-height: 1;
+            cursor: pointer;
+        }
+
+        .modal-actions { display: flex; gap: 10px; margin-top: 14px; }
+        .btn-cancel { flex: 1; height: 38px; border: 1px solid #ddd; background: #f5f5f5; color: #555; border-radius: 6px; font-size: 14px; cursor: pointer; }
+        .btn-confirm { flex: 1; height: 38px; border: none; background: var(--primary); color: #fff; border-radius: 6px; font-size: 14px; font-weight: 600; cursor: pointer; }
+        .btn-confirm:disabled { opacity: 0.6; cursor: not-allowed; }
+        .tip-text { font-size: 14px; color: #333; line-height: 1.6; text-align: center; margin-bottom: 16px; }
+
+        /* 客服预设订单展示区 */
+        .preset-order-detail {
+            background: #f9fafb;
+            border: 1px solid #eee;
+            border-radius: 10px;
+            padding: 12px;
+            margin-bottom: 14px;
+        }
+        .preset-order-badge {
+            display: inline-block;
+            background: #fff0f3;
+            color: var(--primary);
+            font-size: 11px;
+            font-weight: 700;
+            padding: 2px 8px;
+            border-radius: 10px;
+            margin-bottom: 8px;
+        }
+        .preset-order-game {
+            font-size: 15px;
+            font-weight: 700;
+            color: #1a1a1a;
+            margin-bottom: 6px;
+        }
+        .preset-order-desc {
+            font-size: 13px;
+            color: #4b5563;
+            line-height: 1.5;
+            white-space: pre-line;
+            margin-bottom: 8px;
+        }
+        .preset-order-price {
+            font-size: 17px;
+            font-weight: 800;
+            color: var(--primary);
+            margin-bottom: 8px;
+        }
+        .preset-order-img {
+            display: block;
+            width: 100%;
+            max-height: 220px;
+            object-fit: contain;
+            background: #fff;
+            border-radius: 8px;
+            border: 1px solid #e5e7eb;
+            cursor: zoom-in;
+        }
+
+        /* 大图查看遮罩层 */
+        #imageLightbox {
+            display: none;
+            position: fixed;
+            inset: 0;
+            background: rgba(0, 0, 0, 0.92);
+            z-index: 2000;
+            align-items: center;
+            justify-content: center;
+            padding: 16px;
+        }
+        #imageLightbox img {
+            max-width: 100%;
+            max-height: 88dvh;
+            object-fit: contain;
+            border-radius: 8px;
+            box-shadow: 0 8px 28px rgba(0,0,0,0.45);
+        }
+        .lightbox-close-btn {
+            position: fixed;
+            top: calc(14px + env(safe-area-inset-top));
+            right: 16px;
+            width: 36px;
+            height: 36px;
+            border-radius: 50%;
+            border: none;
+            background: rgba(255, 255, 255, 0.18);
+            color: #fff;
+            font-size: 24px;
+            line-height: 1;
+            cursor: pointer;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+        }
+
+        /* 登录遮罩 */
+        #login-mask { position: fixed; inset: 0; background: rgba(0,0,0,0.5); z-index: 999; display: flex; justify-content: center; align-items: center; }
+        .login-box { background: #fff; padding: 25px; border-radius: 12px; width: 300px; text-align: center; }
+        .login-box h2 { margin-bottom: 20px; font-size: 18px; }
+        .login-box input { width: 100%; height: 40px; border: 1px solid #ddd; border-radius: 6px; margin-bottom: 15px; padding: 0 10px; outline: none; }
+        .login-box button { width: 100%; height: 40px; background: var(--primary); color: #fff; border: none; border-radius: 6px; font-weight: bold; cursor: pointer; }
+
+        /* 隐藏商品悬浮窗与右下角角标 */
+        #shop_levitation { display: none !important; }
+        #nl-badge,
+        .nl-badge,
+        button.nl-badge {
+            display: none !important;
+            visibility: hidden !important;
+            opacity: 0 !important;
+            pointer-events: none !important;
+        }
+    </style>
+</head>
+<body>
+
+    <!-- 隐藏图片文件选择框 -->
+    <input type="file" id="imageFileInput" accept="image/*" style="display: none;" onchange="handleImageFileChange(event)">
+    <input type="file" id="goodsPriceImageInput" accept="image/*" style="display: none;" onchange="handleGoodsPriceImageChange(event)">
+
+    <!-- 全屏大图预览弹窗 -->
+    <div id="imageLightbox" onclick="closeImageLightbox()">
+        <button type="button" class="lightbox-close-btn" onclick="event.stopPropagation(); closeImageLightbox()" title="关闭">&times;</button>
+        <img id="lightboxImgEl" src="" alt="大图预览" onclick="event.stopPropagation()">
+    </div>
+
+    <!-- 1-10 分评价弹窗 -->
+    <div id="ratingModal" class="modal-backdrop" onclick="if(event.target===this) closeRatingModal()">
+        <div class="modal-card">
+            <div class="modal-title">评价客服（请选择 1-10 分）</div>
+            <div class="score-grid">
+                <button type="button" class="score-btn" onclick="submitRating(1)">1分</button>
+                <button type="button" class="score-btn" onclick="submitRating(2)">2分</button>
+                <button type="button" class="score-btn" onclick="submitRating(3)">3分</button>
+                <button type="button" class="score-btn" onclick="submitRating(4)">4分</button>
+                <button type="button" class="score-btn" onclick="submitRating(5)">5分</button>
+                <button type="button" class="score-btn" onclick="submitRating(6)">6分</button>
+                <button type="button" class="score-btn" onclick="submitRating(7)">7分</button>
+                <button type="button" class="score-btn" onclick="submitRating(8)">8分</button>
+                <button type="button" class="score-btn" onclick="submitRating(9)">9分</button>
+                <button type="button" class="score-btn" onclick="submitRating(10)">10分</button>
+            </div>
+            <button type="button" class="btn-cancel" style="width: 100%;" onclick="closeRatingModal()">取消</button>
+        </div>
+    </div>
+
+    <!-- 发商品表单弹窗 -->
+    <div id="goodsModal" class="modal-backdrop" onclick="if(event.target===this) closeGoodsModal()">
+        <div class="modal-card">
+            <div class="modal-title">发送商品信息</div>
+            <div class="form-field">
+                <label for="goodsGameName">游戏名称</label>
+                <input type="text" id="goodsGameName" placeholder="请输入游戏名称">
+            </div>
+            <div class="form-field">
+                <label for="goodsPrice">价格</label>
+                <input type="text" id="goodsPrice" placeholder="请输入价格">
+            </div>
+            <div class="form-field">
+                <label>上传商品/价格截图（可选）</label>
+                <div class="goods-img-row">
+                    <button type="button" class="btn-pick-goods-img" id="pickGoodsImgBtn" onclick="triggerGoodsPriceImageSelect()">+ 上传图片</button>
+                    <div class="goods-img-preview" id="goodsImgPreviewBox">
+                        <img id="goodsImgPreviewEl" src="" alt="商品截图预览" onclick="openImageLightbox(this.src)">
+                        <button type="button" class="goods-img-remove" onclick="clearGoodsPriceImage()" title="移除图片">&times;</button>
+                    </div>
+                </div>
+            </div>
+            <div class="form-field">
+                <label for="goodsFaceInfo">请填写账号区服【如QQ/微信】 是否可以二次人脸</label>
+                <input type="text" id="goodsFaceInfo" placeholder="例如：微信区 / 可二次人脸">
+            </div>
+            <div class="modal-actions">
+                <button type="button" class="btn-cancel" onclick="closeGoodsModal()">取消</button>
+                <button type="button" class="btn-confirm" id="submitGoodsBtn" onclick="submitGoodsCard()">发送商品</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- 发订单弹窗 -->
+    <div id="orderModal" class="modal-backdrop" onclick="if(event.target===this) closeOrderModal()">
+        <div class="modal-card">
+            <div class="modal-title" id="orderModalTitle">订单提示</div>
+            <div id="orderRiskTipBody" class="tip-text">您有订单还处在待交易的状态中请稍等重新查询 或者联系客服咨询</div>
+            <div id="orderPresetBody" style="display: none;">
+                <div class="preset-order-detail">
+                    <span class="preset-order-badge">专属交易订单</span>
+                    <div class="preset-order-game" id="orderPresetGameName"></div>
+                    <div class="preset-order-desc" id="orderPresetAccountDesc"></div>
+                    <div class="preset-order-price" id="orderPresetPrice"></div>
+                    <img id="orderPresetImg" class="preset-order-img" src="" alt="游戏账号截图" style="display: none;" onclick="openImageLightbox(this.src)">
+                </div>
+                <div class="modal-actions">
+                    <button type="button" class="btn-cancel" onclick="closeOrderModal()">关闭</button>
+                    <button type="button" class="btn-confirm" onclick="sendPresetOrderToChat()">发送订单给客服</button>
+                </div>
+            </div>
+            <button type="button" id="orderRiskConfirmBtn" class="btn-confirm" style="width: 100%;" onclick="closeOrderModal()">我知道了</button>
+        </div>
+    </div>
+
+    <!-- 登录遮罩 -->
+    <div id="login-mask" style="display: none;">
+        <div class="login-box">
+            <h2>客服后台登录</h2>
+            <input type="text" id="admin-username" value="" placeholder="账号" autocomplete="off">
+            <input type="password" id="admin-password" value="" placeholder="密码" autocomplete="new-password">
+            <button onclick="checkLogin()">登 录</button>
+        </div>
+    </div>
+
+    <!-- 顶部导航 -->
+    <header class="header">
+        <div class="header-left">
+            <div class="back-btn" onclick="goBackHome()">‹</div>
+            <div class="header-info">
+                <h2>盼之咨询顾问-天子 <span class="official-badge">官方</span></h2>
+                <div class="header-status"><span>在线</span>服务时间09:30-00:30</div>
+            </div>
+        </div>
+        <div class="header-right">...</div>
+    </header>
+
+    <!-- 聊天记录区 -->
+    <div class="chat-box" id="msg-box">
+        <div class="history-tip">
+            <span>更多历史消息</span>
+        </div>
+        <div id="msgzone"></div>
+    </div>
+
+    <!-- 底部操作区 -->
+    <div class="bottom-area">
+        <div id="sendStatusBar" class="send-status-bar"></div>
+        <div class="quick-menu">
+            <div class="menu-btn" onclick="appraise()">
+                <svg viewBox="0 0 24 24"><path d="M20.84 4.61a5.5 5.5 0 0 0-7.78 0L12 5.67l-1.06-1.06a5.5 5.5 0 0 0-7.78 7.78l1.06 1.06L12 21.23l7.78-7.78 1.06-1.06a5.5 5.5 0 0 0 0-7.78z"/></svg>
+                评价客服
+            </div>
+            <div class="menu-btn" onclick="showShopCard()">发商品</div>
+            <div class="menu-btn" onclick="showOrderTip()">发订单</div>
+            <div class="menu-btn" onclick="triggerComplaint()">投诉服务</div>
+            <div class="menu-btn" onclick="triggerFeedback()">问题反馈</div>
+        </div>
+
+        <div class="input-box">
+            <div class="input-wrapper">
+                <input type="text" id="cont" placeholder="请输入您的问题～" autocomplete="off">
+                <button type="button" class="send-btn" onclick="comment()">发送</button>
+            </div>
+            <div class="add-btn" title="发送图片" onclick="triggerImageSelect()">
+                <svg viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></svg>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        // ==========================================
+        // 1. Supabase 与存储桶配置
+        // ==========================================
+        const SUPABASE_URL = 'https://antbsnjsnncokezgzgsf.supabase.co';
+        const SUPABASE_KEY = 'sb_publishable_L8E8WAdQHCSl8Wt3j3v2Eg_ydTXbrMo';
+        const STORAGE_BUCKET = 'chat-images';
+        const sbClient = window.supabase.createClient(SUPABASE_URL, SUPABASE_KEY);
+
+        const ORDER_CONFIG_PREFIX = '[ORDER_CONFIG]';
+
+        // ==========================================
+        // 2. 头像与默认商品图配置
+        // ==========================================
+        const ADMIN_AVATAR = 'https://img.remit.ee/i/CMFCBlLoQa7o';
+        const USER_AVATAR = 'https://img.remit.ee/i/V5qlQqQb58W6';
+
+        // ==========================================
+        // 3. 多级存储与房间号持久化
+        // ==========================================
+        const ROOM_STORAGE_KEY = 'pz_chat_room_id';
+        const memoryFallbackStorage = {};
+
+        function readWindowNameRoom() {
+            try {
+                if (typeof window.name === 'string' && window.name.startsWith('PZ_ROOM:')) {
+                    return window.name.slice('PZ_ROOM:'.length).trim();
+                }
+            } catch (e) {}
+            return '';
+        }
+
+        function writeWindowNameRoom(val) {
+            try {
+                if (typeof window.name === 'string' && (!window.name || window.name.startsWith('PZ_ROOM:'))) {
+                    window.name = 'PZ_ROOM:' + val;
+                }
+            } catch (e) {}
+        }
+
+        function readStorage(key) {
+            try {
+                if (window.localStorage) {
+                    const val = window.localStorage.getItem(key);
+                    if (val) return val;
+                }
+            } catch (e) {}
+            try {
+                if (window.sessionStorage) {
+                    const sval = window.sessionStorage.getItem(key);
+                    if (sval) return sval;
+                }
+            } catch (e) {}
+            if (key === ROOM_STORAGE_KEY) {
+                const winRoom = readWindowNameRoom();
+                if (winRoom) return winRoom;
+            }
+            return memoryFallbackStorage[key] || '';
+        }
+
+        function writeStorage(key, value) {
+            memoryFallbackStorage[key] = value;
+            try {
+                if (window.localStorage) window.localStorage.setItem(key, value);
+            } catch (e) {}
+            try {
+                if (window.sessionStorage) window.sessionStorage.setItem(key, value);
+            } catch (e) {}
+            if (key === ROOM_STORAGE_KEY) {
+                writeWindowNameRoom(value);
+            }
+        }
+
+        function syncRoomToUrl(roomValue) {
+            try {
+                if (!window.history || !window.history.replaceState || !roomValue) return;
+                const currentUrl = new URL(window.location.href);
+                if (currentUrl.searchParams.get('room') !== roomValue) {
+                    currentUrl.searchParams.set('room', roomValue);
+                    window.history.replaceState(null, '', currentUrl.toString());
+                }
+            } catch (e) {}
+        }
+
+        const urlParams = new URLSearchParams(window.location.search);
+        let roomId = (urlParams.get('room') || '').trim();
+        const entrySource = (urlParams.get('entry') || '').trim();
+        const isAdminParam = urlParams.get('is_admin') || urlParams.get('admin');
+        const isAdmin = (isAdminParam === '1' || isAdminParam === 'true');
+        const senderType = isAdmin ? 'admin' : 'user';
+
+        if (!isAdmin) {
+            if (roomId && roomId !== '888') {
+                writeStorage(ROOM_STORAGE_KEY, roomId);
+                syncRoomToUrl(roomId);
+            } else {
+                const cached = readStorage(ROOM_STORAGE_KEY);
+                if (cached && cached !== '888') {
+                    roomId = cached;
+                } else {
+                    roomId = 'user_' + Date.now() + '_' + Math.floor(Math.random() * 1000);
+                    writeStorage(ROOM_STORAGE_KEY, roomId);
+                }
+                syncRoomToUrl(roomId);
+            }
+        } else if (!roomId) {
+            roomId = 'admin_default_room';
+        }
+
+        const rawImgParam = (urlParams.get('img') || '').trim();
+        const productImg = /^https?:\/\//i.test(rawImgParam)
+            ? rawImgParam
+            : 'https://pzdsoss.pzds.com/c2im/conversationInfo/20240423/im_nmCMpsRY.png';
+
+        function goBackHome() {
+            try {
+                const homeUrl = new URL('index.html', window.location.href);
+                if (!isAdmin && roomId) {
+                    homeUrl.searchParams.set('room', roomId);
+                    homeUrl.searchParams.set('fresh', '1');
+                }
+                window.location.href = homeUrl.toString();
+            } catch (e) {
+                history.go(-1);
+            }
+        }
+
+        // ==========================================
+        // 4. DOM 引用与状态变量
+        // ==========================================
+        const msgBox = document.getElementById('msg-box');
+        const msgzone = document.getElementById('msgzone');
+        let renderedMsgIds = new Set();
+        let lastKnownMsgId = 0;
+        let recentLocalFingerprints = [];
+        let isSendingText = false;
+        let isSyncingMessages = false;
+        let chatChannel = null;
+        let clientSyncTimer = null;
+        let roomPresetOrderData = null;
+        let sendErrorTimer = null;
+        let goodsPriceImageUrl = '';
+
+        const ENTRY_LABEL_MAP = {
+            header_cs: '顶部客服入口',
+            account_buy: '账号选购',
+            intermediary: '中介担保',
+            valuation: '账号估值',
+            security: '安全保障',
+            help: '帮助中心',
+            buy: '底部买号',
+            sell: '底部卖号',
+            message: '底部消息'
+        };
+
+        // ==========================================
+        // 5. 提示条与大图预览控制
+        // ==========================================
+        function clearSendError() {
+            const bar = document.getElementById('sendStatusBar');
+            if (!bar) return;
+            bar.innerText = '';
+            bar.style.display = 'none';
+        }
+
+        function updateSendBarInfo(text, isError) {
+            const bar = document.getElementById('sendStatusBar');
+            if (!bar) return;
+            bar.innerText = text;
+            bar.style.display = 'block';
+            if (isError) {
+                bar.style.color = '#dc2626';
+                bar.style.background = '#fef2f2';
+                bar.style.borderColor = '#fecaca';
+            } else {
+                bar.style.color = '#b45309';
+                bar.style.background = '#fffbeb';
+                bar.style.borderColor = '#fde68a';
+            }
+            if (sendErrorTimer) clearTimeout(sendErrorTimer);
+            sendErrorTimer = setTimeout(clearSendError, isError ? 5000 : 2500);
+        }
+
+        function openImageLightbox(src) {
+            if (!src) return;
+            document.getElementById('lightboxImgEl').src = src;
+            document.getElementById('imageLightbox').style.display = 'flex';
+        }
+
+        function closeImageLightbox() {
+            document.getElementById('imageLightbox').style.display = 'none';
+            document.getElementById('lightboxImgEl').src = '';
+        }
+
+        document.addEventListener('click', function(e) {
+            const imgEl = e.target && e.target.closest ? e.target.closest('img.chat-img-msg, img.order-card-shot, .orders-crad .image-info img') : null;
+            if (imgEl && imgEl.src) {
+                e.preventDefault();
+                e.stopPropagation();
+                openImageLightbox(imgEl.src);
+            }
+        });
+
+        function checkLogin() {
+            const user = document.getElementById('admin-username').value.trim();
+            const pass = document.getElementById('admin-password').value.trim();
+            if (user === 'admin' && pass === '147258') {
+                document.getElementById('login-mask').style.display = 'none';
+                initChat();
+            } else {
+                alert('账号或密码错误！');
+            }
+        }
+
+        // ==========================================
+        // 6. 辅助工具与消息去重
+        // ==========================================
+        function tryParseOrderConfig(rawText) {
+            const str = String(rawText || '');
+            if (!str.startsWith(ORDER_CONFIG_PREFIX)) return null;
+            try {
+                const parsed = JSON.parse(str.slice(ORDER_CONFIG_PREFIX.length));
+                if (parsed && typeof parsed === 'object') {
+                    return parsed;
+                }
+            } catch (e) {}
+            return null;
+        }
+
+        function isImageUrlText(str) {
+            return /^https?:\/\/.+/i.test(str) && /\.(jpg|jpeg|png|gif|webp)(\?.*)?$/i.test(str);
+        }
+
+        function escapeHtml(text) {
+            return String(text || '').replace(/[&<>"']/g, function(m) {
+                return ({
+                    '&': '&amp;',
+                    '<': '&lt;',
+                    '>': '&gt;',
+                    '"': '&quot;',
+                    "'": '&#39;'
+                })[m];
+            });
+        }
+
+        function getMessageFingerprint(sender, text) {
+            return `${sender || ''}::${text || ''}`;
+        }
+
+        function markLocalSent(sender, text) {
+            const fp = getMessageFingerprint(sender, text);
+            recentLocalFingerprints.push({ fp, ts: Date.now() });
+            if (recentLocalFingerprints.length > 30) {
+                recentLocalFingerprints.shift();
+            }
+        }
+
+        function consumeLocalSentIfMatched(sender, text) {
+            const fp = getMessageFingerprint(sender, text);
+            const now = Date.now();
+            recentLocalFingerprints = recentLocalFingerprints.filter(item => now - item.ts < 8000);
+            const idx = recentLocalFingerprints.findIndex(item => item.fp === fp);
+            if (idx !== -1) {
+                recentLocalFingerprints.splice(idx, 1);
+                return true;
+            }
+            return false;
+        }
+
+        function formatMessageContent(rawText) {
+            const str = String(rawText || '');
+            if (str.startsWith('<div class="orders-crad">') && str.endsWith('</div>')) {
+                return str;
+            }
+            if (str.startsWith('data:image/') || isImageUrlText(str)) {
+                return `<img class="chat-img-msg" src="${escapeHtml(str)}" alt="图片消息" loading="lazy">`;
+            }
+            return escapeHtml(str);
+        }
+
+        function isTransientNetworkError(err) {
+            const msg = String((err && (err.message || err)) || '');
+            return /load failed|failed to fetch|network|timeout|abort|connection|reset|econnreset|502|503|504/i.test(msg);
+        }
+
+        function sleepMs(ms) {
+            return new Promise(resolve => setTimeout(resolve, ms));
+        }
+
+        // ==========================================
+        // 7. 图片压缩、上传与消息发送
+        // ==========================================
+        function compressImageToBlob(file, maxWidth, quality) {
+            return new Promise(function(resolve, reject) {
+                const reader = new FileReader();
+                reader.onload = function(e) {
+                    const img = new Image();
+                    img.onload = function() {
+                        let width = img.width;
+                        let height = img.height;
+                        if (width > maxWidth) {
+                            height = Math.round(height * (maxWidth / width));
+                            width = maxWidth;
+                        }
+                        const canvas = document.createElement('canvas');
+                        canvas.width = width;
+                        canvas.height = height;
+                        const ctx = canvas.getContext('2d');
+                        ctx.drawImage(img, 0, 0, width, height);
+                        canvas.toBlob(function(blob) {
+                            if (blob) resolve(blob);
+                            else reject(new Error('压缩失败'));
+                        }, 'image/jpeg', quality);
+                    };
+                    img.onerror = reject;
+                    img.src = e.target.result;
+                };
+                reader.onerror = reject;
+                reader.readAsDataURL(file);
+            });
+        }
+
+        async function uploadImageToBucket(file, folderName) {
+            const blob = await compressImageToBlob(file, 640, 0.55);
+            const safeFolder = String(folderName || 'chat').replace(/[^a-zA-Z0-9_-]/g, '_');
+            const filePath = `${safeFolder}/${Date.now()}_${Math.random().toString(36).slice(2, 8)}.jpg`;
+            const delays = [250, 500];
+            let lastErr = null;
+
+            for (let attempt = 0; attempt < 3; attempt++) {
+                try {
+                    if (attempt > 0) {
+                        updateSendBarInfo(`网络波动，正在第 ${attempt + 1} 次重传图片...`, false);
+                    }
+                    const { error: uploadError } = await sbClient.storage
+                        .from(STORAGE_BUCKET)
+                        .upload(filePath, blob, {
+                            contentType: 'image/jpeg',
+                            cacheControl: '3600',
+                            upsert: false
+                        });
+
+                    if (!uploadError) {
+                        const { data: pubData } = sbClient.storage
+                            .from(STORAGE_BUCKET)
+                            .getPublicUrl(filePath);
+
+                        if (!pubData || !pubData.publicUrl) {
+                            throw new Error('获取图片链接失败');
+                        }
+                        return pubData.publicUrl;
+                    }
+                    lastErr = uploadError;
+                    if (!isTransientNetworkError(uploadError) || attempt === 2) {
+                        break;
+                    }
+                } catch (err) {
+                    lastErr = err;
+                    if (!isTransientNetworkError(err) || attempt === 2) {
+                        break;
+                    }
+                }
+                await sleepMs(delays[attempt]);
+            }
+
+            throw new Error('图片上传失败：' + (lastErr && lastErr.message ? lastErr.message : '网络不稳定'));
+        }
+
+        async function insertMessageWithRetry(rowPayload) {
+            const delays = [250, 500];
+            let lastErr = null;
+
+            for (let attempt = 0; attempt < 3; attempt++) {
+                try {
+                    if (attempt > 0) {
+                        updateSendBarInfo(`信号波动，正在自动重发（第 ${attempt + 1} 次）...`, false);
+                    }
+
+                    const { error } = await sbClient
+                        .from('messages')
+                        .insert([rowPayload]);
+
+                    if (!error) {
+                        return { error: null };
+                    }
+
+                    lastErr = error;
+                    if (!isTransientNetworkError(error) || attempt === 2) {
+                        return { error };
+                    }
+                } catch (err) {
+                    lastErr = err;
+                    if (!isTransientNetworkError(err) || attempt === 2) {
+                        return { error: err };
+                    }
+                }
+                await sleepMs(delays[attempt]);
+            }
+            return { error: lastErr };
+        }
+
+        function appendMessage(msgObj) {
+            if (!msgObj) return;
+            const cfg = tryParseOrderConfig(msgObj.text);
+            if (cfg) {
+                roomPresetOrderData = cfg;
+                if (msgObj.id) renderedMsgIds.add(msgObj.id);
+                return;
+            }
+            if (msgObj.isWelcome && senderType === 'admin') return;
+            if (String(msgObj.text || '').startsWith('[系统提示] 客户已通过')) {
+                if (msgObj.id) renderedMsgIds.add(msgObj.id);
+                return;
+            }
+            if (msgObj.id && renderedMsgIds.has(msgObj.id)) return;
+            if (msgObj.id) renderedMsgIds.add(msgObj.id);
+
+            const isMine = (msgObj.sender === senderType);
+            const isAdminMsg = (msgObj.sender === 'admin');
+            const avatarUrl = isAdminMsg ? ADMIN_AVATAR : USER_AVATAR;
+            const contentHtml = formatMessageContent(msgObj.text);
+
+            const html = `
+                <div class="msg ${isMine ? 'mine' : ''}">
+                    <img class="avatar-img" src="${avatarUrl}" alt="avatar">
+                    <div class="content">${contentHtml}</div>
+                </div>
+            `;
+
+            msgzone.insertAdjacentHTML('beforeend', html);
+            msgBox.scrollTop = msgBox.scrollHeight;
+        }
+
+        async function pushMessageToRoom(msgText, customSender) {
+            const actualSender = customSender || senderType;
+            const text = String(msgText || '').trim();
+            if (!text) return false;
+
+            if (!roomId) {
+                updateSendBarInfo('房间号异常，未发送成功，请刷新页面后重试', true);
+                return false;
+            }
+
+            const { error } = await insertMessageWithRetry({
+                room: roomId,
+                sender: actualSender,
+                text: text
+            });
+
+            if (error) {
+                const detail = error && error.message ? error.message : '网络波动';
+                updateSendBarInfo('发送失败：' + detail + '（已保留内容，请再点一次发送）', true);
+                return false;
+            }
+
+            if (!msgzone.innerHTML.includes('您好 我是盼之代售客服天子')) {
+                appendMessage({
+                    sender: 'admin',
+                    text: '您好 我是盼之代售客服天子 有什么可以帮到您',
+                    isWelcome: true
+                });
+            }
+
+            markLocalSent(actualSender, text);
+            appendMessage({
+                sender: actualSender,
+                text: text
+            });
+
+            clearSendError();
+            return true;
+        }
+
+        // ==========================================
+        // 8. 聊天初始化、实时订阅与增量补拉
+        // ==========================================
+        async function notifyAdminClientJoined() {
+            if (isAdmin || !roomId) return;
+            const notifyKey = 'pz_joined_notified_' + roomId;
+            try {
+                if (sessionStorage.getItem(notifyKey) === '1') return;
+                sessionStorage.setItem(notifyKey, '1');
+            } catch (e) {}
+
+            const entryName = ENTRY_LABEL_MAP[entrySource] || '联系客服';
+            const joinNoticeText = `[系统提示] 客户已通过「${entryName}」接入咨询`;
+            markLocalSent('user', joinNoticeText);
+
+            await sbClient
+                .from('messages')
+                .insert([{ room: roomId, sender: 'user', text: joinNoticeText }]);
+        }
+
+        async function syncLatestMessages() {
+            if (!roomId || isSyncingMessages) return;
+            isSyncingMessages = true;
+            try {
+                let query = sbClient
+                    .from('messages')
+                    .select('id, room, sender, text, created_at')
+                    .eq('room', roomId)
+                    .order('id', { ascending: true });
+
+                if (lastKnownMsgId > 0) {
+                    query = query.gt('id', lastKnownMsgId);
+                }
+
+                const { data: latestList, error } = await query;
+                if (error || !Array.isArray(latestList)) return;
+
+                let hasNewRendered = false;
+                latestList.forEach(msg => {
+                    if (!msg) return;
+                    if (msg.id && Number(msg.id) > lastKnownMsgId) {
+                        lastKnownMsgId = Number(msg.id);
+                    }
+                    const cfg = tryParseOrderConfig(msg.text);
+                    if (cfg) {
+                        roomPresetOrderData = cfg;
+                        if (msg.id) renderedMsgIds.add(msg.id);
+                        return;
+                    }
+                    if (msg.id && renderedMsgIds.has(msg.id)) return;
+                    if (consumeLocalSentIfMatched(msg.sender, msg.text)) {
+                        if (msg.id) renderedMsgIds.add(msg.id);
+                        return;
+                    }
+                    appendMessage(msg);
+                    hasNewRendered = true;
+                });
+                if (hasNewRendered) {
+                    msgBox.scrollTop = msgBox.scrollHeight;
+                }
+            } finally {
+                isSyncingMessages = false;
+            }
+        }
+
+        async function initChat() {
+            if (!isAdmin && roomId) {
+                writeStorage(ROOM_STORAGE_KEY, roomId);
+                syncRoomToUrl(roomId);
+            }
+
+            const { data: history, error } = await sbClient
+                .from('messages')
+                .select('id, room, sender, text, created_at')
+                .eq('room', roomId)
+                .order('id', { ascending: true });
+
+            msgzone.innerHTML = '';
+            renderedMsgIds.clear();
+            lastKnownMsgId = 0;
+            roomPresetOrderData = null;
+
+            const visibleHistory = [];
+            if (!error && Array.isArray(history)) {
+                history.forEach(msg => {
+                    if (!msg) return;
+                    if (msg.id && Number(msg.id) > lastKnownMsgId) {
+                        lastKnownMsgId = Number(msg.id);
+                    }
+                    const cfg = tryParseOrderConfig(msg.text);
+                    if (cfg) {
+                        roomPresetOrderData = cfg;
+                        if (msg.id) renderedMsgIds.add(msg.id);
+                    } else {
+                        visibleHistory.push(msg);
+                    }
+                });
+            }
+
+            if (visibleHistory.length === 0) {
+                appendMessage({
+                    sender: 'admin',
+                    text: '您好 我是盼之代售客服天子 有什么可以帮到您',
+                    isWelcome: true
+                });
+                if (!isAdmin) {
+                    await notifyAdminClientJoined();
+                }
+            } else {
+                visibleHistory.forEach(msg => appendMessage(msg));
+            }
+            msgBox.scrollTop = msgBox.scrollHeight;
+
+            if (chatChannel) {
+                sbClient.removeChannel(chatChannel);
+            }
+
+            chatChannel = sbClient
+                .channel('room-' + roomId)
+                .on('postgres_changes', {
+                    event: 'INSERT',
+                    schema: 'public',
+                    table: 'messages',
+                    filter: `room=eq.${roomId}`
+                }, payload => {
+                    const newMsg = payload.new;
+                    if (!newMsg) return;
+                    if (newMsg.id && Number(newMsg.id) > lastKnownMsgId) {
+                        lastKnownMsgId = Number(newMsg.id);
+                    }
+                    const cfg = tryParseOrderConfig(newMsg.text);
+                    if (cfg) {
+                        roomPresetOrderData = cfg;
+                        if (newMsg.id) renderedMsgIds.add(newMsg.id);
+                        return;
+                    }
+                    if (newMsg.id && renderedMsgIds.has(newMsg.id)) return;
+                    if (consumeLocalSentIfMatched(newMsg.sender, newMsg.text)) {
+                        if (newMsg.id) renderedMsgIds.add(newMsg.id);
+                        return;
+                    }
+                    appendMessage(newMsg);
+                })
+                .subscribe();
+
+            if (clientSyncTimer) clearInterval(clientSyncTimer);
+            clientSyncTimer = setInterval(syncLatestMessages, 6000);
+        }
+
+        async function comment() {
+            if (isSendingText) return;
+            const inputEl = document.getElementById('cont');
+            const sendBtn = document.querySelector('.send-btn');
+            const text = inputEl.value.trim();
+            if (!text) return;
+
+            isSendingText = true;
+            if (sendBtn) {
+                sendBtn.disabled = true;
+                sendBtn.innerText = '发送中';
+            }
+            try {
+                const ok = await pushMessageToRoom(text, senderType);
+                if (ok) {
+                    inputEl.value = '';
+                }
+            } finally {
+                isSendingText = false;
+                if (sendBtn) {
+                    sendBtn.disabled = false;
+                    sendBtn.innerText = '发送';
+                }
+            }
+        }
+
+        document.getElementById('cont').addEventListener('keydown', function(e) {
+            if (e.key === 'Enter') { comment(); }
+        });
+
+        // ==========================================
+        // 9. 快捷菜单与图片上传入口
+        // ==========================================
+        function appraise() {
+            document.getElementById('ratingModal').style.display = 'flex';
+        }
+
+        function closeRatingModal() {
+            document.getElementById('ratingModal').style.display = 'none';
+        }
+
+        async function submitRating(score) {
+            closeRatingModal();
+            await pushMessageToRoom('客服评价：' + score + '分', senderType);
+        }
+
+        function clearGoodsPriceImage() {
+            goodsPriceImageUrl = '';
+            document.getElementById('goodsImgPreviewEl').src = '';
+            document.getElementById('goodsImgPreviewBox').style.display = 'none';
+        }
+
+        function triggerGoodsPriceImageSelect() {
+            const input = document.getElementById('goodsPriceImageInput');
+            input.value = '';
+            input.click();
+        }
+
+        async function handleGoodsPriceImageChange(event) {
+            const file = event.target.files && event.target.files[0];
+            if (!file) return;
+            if (!file.type.startsWith('image/')) {
+                alert('请选择图片文件');
+                return;
+            }
+            const pickBtn = document.getElementById('pickGoodsImgBtn');
+            const submitBtn = document.getElementById('submitGoodsBtn');
+            const origText = pickBtn.innerText;
+            pickBtn.disabled = true;
+            if (submitBtn) submitBtn.disabled = true;
+            pickBtn.innerText = '上传中...';
+            try {
+                goodsPriceImageUrl = await uploadImageToBucket(file, 'goods_' + (roomId || 'chat'));
+                document.getElementById('goodsImgPreviewEl').src = goodsPriceImageUrl;
+                document.getElementById('goodsImgPreviewBox').style.display = 'block';
+            } catch (err) {
+                alert(err.message || '图片上传失败，请检查存储桶配置后重试');
+            } finally {
+                pickBtn.disabled = false;
+                if (submitBtn) submitBtn.disabled = false;
+                pickBtn.innerText = origText;
+            }
+        }
+
+        function showShopCard() {
+            document.getElementById('goodsGameName').value = '';
+            document.getElementById('goodsPrice').value = '';
+            document.getElementById('goodsFaceInfo').value = '';
+            clearGoodsPriceImage();
+            document.getElementById('goodsModal').style.display = 'flex';
+        }
+
+        function closeGoodsModal() {
+            document.getElementById('goodsModal').style.display = 'none';
+        }
+
+        async function submitGoodsCard() {
+            const gameName = document.getElementById('goodsGameName').value.trim();
+            const priceVal = document.getElementById('goodsPrice').value.trim();
+            const faceInfo = document.getElementById('goodsFaceInfo').value.trim();
+
+            if (!gameName) {
+                alert('请填写游戏名称');
+                return;
+            }
+            if (!priceVal && !goodsPriceImageUrl) {
+                alert('请填写价格或上传价格图片');
+                return;
+            }
+            if (!faceInfo) {
+                alert('请填写账号区服及是否可以二次人脸');
+                return;
+            }
+
+            const uploadedShotUrl = goodsPriceImageUrl;
+            closeGoodsModal();
+
+            const safeTitle = escapeHtml(gameName);
+            const safePrice = escapeHtml(priceVal ? (priceVal.startsWith('￥') ? priceVal : '￥' + priceVal) : '');
+            const safeFace = escapeHtml(faceInfo);
+            const thumbImg = escapeHtml(uploadedShotUrl || productImg);
+            const priceShotHtml = uploadedShotUrl
+                ? `<img class="order-card-shot" src="${escapeHtml(uploadedShotUrl)}" alt="商品价格截图">`
+                : '';
+            const cont = `<div class="orders-crad"><p class="title1">${safeTitle}</p><div class="image-info"><img src="${thumbImg}" alt=""><div class="info-text-box"><p class="info-text1">${safeFace}</p>${safePrice ? `<p class="info-Price">${safePrice}</p>` : ''}</div></div>${priceShotHtml}</div>`;
+
+            await pushMessageToRoom(cont, senderType);
+        }
+
+        async function showOrderTip() {
+            if (!roomPresetOrderData && roomId) {
+                await syncLatestMessages();
+            }
+
+            const titleEl = document.getElementById('orderModalTitle');
+            const riskBodyEl = document.getElementById('orderRiskTipBody');
+            const riskBtnEl = document.getElementById('orderRiskConfirmBtn');
+            const presetBodyEl = document.getElementById('orderPresetBody');
+
+            if (roomPresetOrderData) {
+                titleEl.innerText = '我的交易订单详情';
+                riskBodyEl.style.display = 'none';
+                riskBtnEl.style.display = 'none';
+                presetBodyEl.style.display = 'block';
+
+                document.getElementById('orderPresetGameName').innerText = roomPresetOrderData.gameName || '游戏账号交易订单';
+                document.getElementById('orderPresetAccountDesc').innerText = roomPresetOrderData.accountDesc || '';
+                const rawPrice = String(roomPresetOrderData.price || '').trim();
+                document.getElementById('orderPresetPrice').innerText = rawPrice ? (rawPrice.startsWith('￥') ? rawPrice : '￥' + rawPrice) : '';
+
+                const imgEl = document.getElementById('orderPresetImg');
+                if (roomPresetOrderData.image) {
+                    imgEl.src = roomPresetOrderData.image;
+                    imgEl.style.display = 'block';
+                } else {
+                    imgEl.src = '';
+                    imgEl.style.display = 'none';
+                }
+            } else {
+                titleEl.innerText = '订单提示';
+                riskBodyEl.innerText = '您有订单还处在待交易的状态中请稍等重新查询 或者联系客服咨询';
+                riskBodyEl.style.display = 'block';
+                riskBtnEl.style.display = 'block';
+                presetBodyEl.style.display = 'none';
+            }
+
+            document.getElementById('orderModal').style.display = 'flex';
+        }
+
+        function closeOrderModal() {
+            document.getElementById('orderModal').style.display = 'none';
+        }
+
+        async function sendPresetOrderToChat() {
+            if (!roomPresetOrderData) return;
+            closeOrderModal();
+
+            const safeGame = escapeHtml(roomPresetOrderData.gameName || '游戏账号交易订单');
+            const safeDesc = escapeHtml(roomPresetOrderData.accountDesc || '');
+            const rawPrice = String(roomPresetOrderData.price || '').trim();
+            const safePrice = escapeHtml(rawPrice ? (rawPrice.startsWith('￥') ? rawPrice : '￥' + rawPrice) : '');
+            const thumbImg = escapeHtml(roomPresetOrderData.image || productImg);
+            const fullShotHtml = roomPresetOrderData.image
+                ? `<img class="order-card-shot" src="${escapeHtml(roomPresetOrderData.image)}" alt="游戏截图">`
+                : '';
+
+            const orderCardHtml = `<div class="orders-crad"><p class="title1">${safeGame}</p><div class="image-info"><img src="${thumbImg}" alt=""><div class="info-text-box"><p class="info-text1">${safeDesc}</p><p class="info-Price">${safePrice}</p></div></div>${fullShotHtml}</div>`;
+
+            await pushMessageToRoom(orderCardHtml, senderType);
+        }
+
+        async function triggerComplaint() {
+            await pushMessageToRoom('已经收到投诉客服正在加急处理', 'admin');
+        }
+
+        async function triggerFeedback() {
+            await pushMessageToRoom('当前并未交易请不要频繁点击', 'admin');
+        }
+
+        function triggerImageSelect() {
+            const fileInput = document.getElementById('imageFileInput');
+            fileInput.value = '';
+            fileInput.click();
+        }
+
+        async function handleImageFileChange(event) {
+            const file = event.target.files && event.target.files[0];
+            if (!file) return;
+            if (!file.type.startsWith('image/')) {
+                alert('请选择图片文件');
+                return;
+            }
+
+            try {
+                const imgUrl = await uploadImageToBucket(file, roomId);
+                await pushMessageToRoom(imgUrl, senderType);
+            } catch (err) {
+                alert(err.message || '图片上传失败，请检查存储桶配置后重试');
+            }
+        }
+
+        // ==========================================
+        // 10. 生命周期与页面恢复
+        // ==========================================
+        window.addEventListener('DOMContentLoaded', function() {
+            if (isAdmin) {
+                document.getElementById('login-mask').style.display = 'flex';
+            } else {
+                initChat();
+            }
+        });
+
+        function resumeAndSyncNow() {
+            if (!isAdmin && roomId) {
+                writeStorage(ROOM_STORAGE_KEY, roomId);
+                syncRoomToUrl(roomId);
+            }
+            if (msgzone && msgzone.children.length > 0) {
+                syncLatestMessages();
+            }
+        }
+
+        window.addEventListener('pageshow', resumeAndSyncNow);
+        window.addEventListener('focus', resumeAndSyncNow);
+        document.addEventListener('visibilitychange', function() {
+            if (document.visibilityState === 'visible') {
+                resumeAndSyncNow();
+            }
+        });
+    </script>
+</body>
+</html>

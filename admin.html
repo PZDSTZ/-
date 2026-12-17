@@ -1,0 +1,1509 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
+    <title>客服后台 - 盼之代售</title>
+    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@fortawesome/fontawesome-free/css/all.min.css">
+    <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+    <style>
+        * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+
+        /* ================= 登录界面样式 ================= */
+        :root {
+            --primary-color: #9890e3;
+            --text-color: #2d3436;
+            --text-secondary: #636e72;
+            --bg-card: #ffffff;
+            --border-color: #edf2f7;
+            --error-color: #ef4444;
+        }
+
+        html, body {
+            margin: 0;
+            padding: 0;
+            min-height: 100%;
+            font-family: -apple-system, BlinkMacSystemFont, "PingFang SC", "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+        }
+
+        #login-page {
+            min-height: 100vh;
+            min-height: 100dvh;
+            background: linear-gradient(135deg, #9890e3, #b1f4cf 100%);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            padding: 16px;
+        }
+
+        .login-container {
+            width: 100%;
+            max-width: 400px;
+            background: var(--bg-card);
+            border-radius: 20px;
+            box-shadow: 0 20px 40px rgba(0, 0, 0, 0.1);
+            display: flex;
+            overflow: hidden;
+            position: relative;
+        }
+
+        .login-form {
+            width: 100%;
+            padding: 32px 24px;
+        }
+
+        .form-header { text-align: center; margin-bottom: 30px; }
+        .logo { font-size: 22px; font-weight: bold; color: #9890e3; margin-bottom: 8px; }
+        .welcome-text { font-size: 13px; color: var(--text-secondary); }
+        .form-group { margin-bottom: 20px; position: relative; }
+        .form-group label { display: block; font-size: 14px; color: var(--text-color); margin-bottom: 8px; }
+        .input-wrapper { position: relative; }
+        .input-wrapper i { position: absolute; left: 12px; top: 50%; transform: translateY(-50%); color: var(--text-secondary); font-size: 16px; }
+        .form-input {
+            width: 100%; padding: 12px 12px 12px 40px; border: 1px solid var(--border-color);
+            border-radius: 8px; font-size: 16px; color: var(--text-color); outline: none; transition: all 0.3s;
+        }
+        .form-input:focus { border-color: var(--primary-color); box-shadow: 0 0 0 3px rgba(152, 144, 227, 0.1); }
+
+        .remember-forgot { display: flex; justify-content: space-between; align-items: center; margin-bottom: 22px; }
+        .remember-me { display: flex; align-items: center; gap: 8px; cursor: pointer; }
+        .remember-me input { width: 16px; height: 16px; cursor: pointer; }
+        .remember-me span { font-size: 14px; color: var(--text-secondary); }
+        .forgot-password { font-size: 14px; color: #9890e3; text-decoration: none; cursor: pointer; }
+        .login-btn {
+            width: 100%; padding: 12px; border: none; border-radius: 8px;
+            background: linear-gradient(135deg, #9890e3, #b1f4cf 100%);
+            color: white; font-size: 16px; font-weight: 600; cursor: pointer; transition: all 0.3s;
+        }
+        .login-btn:hover { transform: translateY(-2px); box-shadow: 0 4px 12px rgba(152, 144, 227, 0.3); }
+
+        /* ================= 后台列表样式 ================= */
+        #admin-page {
+            display: none;
+            background: #F4F6F9;
+            color: #2D3436;
+            padding: 16px;
+            min-height: 100vh;
+            min-height: 100dvh;
+        }
+
+        .wrapper-md { max-width: 1200px; margin: 0 auto; }
+        .panel { background: #fff; border-radius: 14px; box-shadow: 0 2px 12px rgba(0, 0, 0, 0.05); overflow: hidden; }
+        .panel-header { padding: 16px; border-bottom: 1px solid #EDF2F7; display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 10px; }
+        .panel-title-wrap { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
+        .panel-title { font-size: 17px; font-weight: 600; margin: 0; }
+        .live-indicator {
+            display: inline-flex;
+            align-items: center;
+            gap: 6px;
+            font-size: 12px;
+            color: #16a34a;
+            background: #f0fdf4;
+            border: 1px solid #bbf7d0;
+            padding: 3px 10px;
+            border-radius: 20px;
+        }
+        .live-dot {
+            width: 7px;
+            height: 7px;
+            border-radius: 50%;
+            background: #22c55e;
+            animation: pulseDot 1.6s infinite;
+        }
+        @keyframes pulseDot {
+            0%, 100% { opacity: 1; transform: scale(1); }
+            50% { opacity: 0.4; transform: scale(0.85); }
+        }
+        .header-actions { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+        .layui-table { width: 100%; border-collapse: collapse; background-color: #fff; }
+        .layui-table th, .layui-table td { padding: 14px 16px; text-align: left; border-bottom: 1px solid #EDF2F7; font-size: 14px; }
+        .layui-table th { background: #F4F6F9; font-weight: 600; }
+        .layui-table tr:hover { background: rgba(245, 0, 50, 0.05); }
+
+        .status-badge { display: inline-flex; align-items: center; padding: 3px 10px; border-radius: 20px; font-size: 12px; font-weight: 500; white-space: nowrap; }
+        .status-online { background: rgba(34, 197, 94, 0.1); color: #22C55E; }
+        .status-offline { background: rgba(99, 110, 114, 0.1); color: #636E72; }
+        .unread-badge {
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            min-width: 18px;
+            height: 18px;
+            padding: 0 5px;
+            border-radius: 9px;
+            background: #f50032;
+            color: #fff;
+            font-size: 11px;
+            font-weight: 700;
+            margin-left: 6px;
+        }
+
+        .btn { padding: 8px 13px; border-radius: 8px; font-size: 13px; font-weight: 500; cursor: pointer; transition: all 0.2s; border: none; display: inline-flex; align-items: center; justify-content: center; gap: 5px; white-space: nowrap; }
+        .btn-primary { background: rgba(245, 0, 50, 0.1); color: #f50032; }
+        .btn-primary:hover { background: #f50032; color: white; }
+        .btn-generate { background: #f50032; color: #fff; }
+        .btn-generate:hover { background: #d9002c; }
+        .btn-toggle-on { background: #eef2ff; color: #4f46e5; border: 1px solid #c7d2fe; }
+        .btn-toggle-off { background: #f3f4f6; color: #6b7280; border: 1px solid #e5e7eb; }
+
+        /* 新客户进线浮窗提醒 */
+        #incomingToast {
+            display: none;
+            position: fixed;
+            right: 16px;
+            bottom: 16px;
+            z-index: 1200;
+            width: 320px;
+            max-width: calc(100vw - 32px);
+            background: #fff;
+            border-left: 4px solid #f50032;
+            border-radius: 12px;
+            box-shadow: 0 12px 30px rgba(0, 0, 0, 0.18);
+            padding: 14px 16px;
+            animation: slideUpIn 0.25s ease;
+        }
+        @keyframes slideUpIn {
+            from { opacity: 0; transform: translateY(14px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+        .toast-top {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 6px;
+        }
+        .toast-title {
+            font-size: 14px;
+            font-weight: 700;
+            color: #f50032;
+            display: flex;
+            align-items: center;
+            gap: 6px;
+        }
+        .toast-close {
+            background: none;
+            border: none;
+            font-size: 18px;
+            color: #9ca3af;
+            cursor: pointer;
+            line-height: 1;
+        }
+        .toast-body {
+            font-size: 13px;
+            color: #374151;
+            margin-bottom: 10px;
+            line-height: 1.4;
+            word-break: break-all;
+        }
+        .toast-actions {
+            display: flex;
+            gap: 8px;
+        }
+        .toast-actions button {
+            flex: 1;
+            padding: 7px 10px;
+            border-radius: 6px;
+            font-size: 13px;
+            font-weight: 600;
+            border: none;
+            cursor: pointer;
+        }
+        .toast-btn-open { background: #f50032; color: #fff; }
+        .toast-btn-dismiss { background: #f3f4f6; color: #4b5563; }
+
+        /* 随机客户链接与订单预设弹窗 */
+        #linkModal {
+            display: none;
+            position: fixed;
+            inset: 0;
+            background: rgba(0,0,0,0.5);
+            z-index: 1000;
+            align-items: center;
+            justify-content: center;
+            padding: 14px;
+            overflow-y: auto;
+        }
+        .link-modal-card {
+            background: #fff;
+            width: 100%;
+            max-width: 470px;
+            max-height: 92vh;
+            overflow-y: auto;
+            border-radius: 14px;
+            padding: 18px 20px;
+            box-shadow: 0 12px 32px rgba(0,0,0,0.2);
+        }
+        .link-modal-header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 10px; gap: 8px; }
+        .link-modal-header h3 { margin: 0; font-size: 16px; color: #1a1a1a; }
+        .link-room-row { display: flex; align-items: center; justify-content: space-between; gap: 8px; margin-bottom: 12px; flex-wrap: wrap; }
+        .link-room-tag { display: inline-block; background: #fff0f3; color: #f50032; border: 1px solid #ffd1da; font-size: 12px; padding: 3px 10px; border-radius: 12px; font-weight: 600; }
+        .btn-mini-refresh { background: #f3f4f6; color: #374151; border: 1px solid #e5e7eb; font-size: 12px; padding: 4px 10px; border-radius: 8px; cursor: pointer; }
+        .btn-mini-refresh:hover { background: #e5e7eb; }
+
+        .order-preset-box {
+            background: #f8fafc;
+            border: 1px solid #e2e8f0;
+            border-radius: 10px;
+            padding: 12px;
+            margin-bottom: 12px;
+        }
+        .order-preset-title {
+            font-size: 13px;
+            font-weight: 700;
+            color: #1e293b;
+            margin-bottom: 10px;
+            display: flex;
+            align-items: center;
+            gap: 6px;
+        }
+        .preset-field { margin-bottom: 9px; }
+        .preset-field label { display: block; font-size: 12px; font-weight: 600; color: #475569; margin-bottom: 4px; }
+        .preset-field input, .preset-field textarea {
+            width: 100%;
+            padding: 8px 10px;
+            border: 1px solid #cbd5e1;
+            border-radius: 7px;
+            font-size: 13px;
+            color: #1e293b;
+            background: #fff;
+            outline: none;
+            font-family: inherit;
+        }
+        .preset-field input:focus, .preset-field textarea:focus { border-color: #f50032; }
+        .preset-field textarea { resize: vertical; min-height: 56px; }
+
+        .preset-img-upload {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            flex-wrap: wrap;
+        }
+        .btn-pick-shot {
+            padding: 7px 12px;
+            border-radius: 7px;
+            border: 1px dashed #f50032;
+            background: #fff5f7;
+            color: #f50032;
+            font-size: 12px;
+            font-weight: 600;
+            cursor: pointer;
+            display: inline-flex;
+            align-items: center;
+            gap: 5px;
+        }
+        .preset-shot-preview {
+            display: none;
+            position: relative;
+            width: 68px;
+            height: 68px;
+            border-radius: 8px;
+            overflow: hidden;
+            border: 1px solid #cbd5e1;
+            background: #fff;
+        }
+        .preset-shot-preview img { width: 100%; height: 100%; object-fit: cover; display: block; cursor: zoom-in; }
+        .preset-shot-remove {
+            position: absolute;
+            top: 2px;
+            right: 2px;
+            width: 18px;
+            height: 18px;
+            border-radius: 50%;
+            border: none;
+            background: rgba(0,0,0,0.65);
+            color: #fff;
+            font-size: 12px;
+            line-height: 1;
+            cursor: pointer;
+        }
+
+        .link-input-box { width: 100%; padding: 10px 12px; border: 1px solid #ddd; border-radius: 8px; font-size: 13px; color: #333; background: #f9fafb; outline: none; margin-bottom: 12px; }
+        .link-modal-actions { display: flex; gap: 8px; flex-wrap: wrap; }
+        .link-modal-actions button { flex: 1; min-width: 110px; padding: 10px 10px; border-radius: 8px; font-size: 13px; font-weight: 600; cursor: pointer; border: none; }
+        .btn-save-link { background: #16a34a; color: #fff; }
+        .btn-save-link:disabled { opacity: 0.6; cursor: not-allowed; }
+        .btn-copy-link { background: #f50032; color: #fff; }
+        .btn-enter-room { background: #edf2f7; color: #2d3436; }
+        .copy-tip { font-size: 12px; color: #16a34a; margin-top: 8px; min-height: 18px; text-align: center; font-weight: 500; }
+
+        /* ================= 聊天弹窗 ================= */
+        #chatModal {
+            display: none;
+            position: fixed;
+            inset: 0;
+            background: rgba(0,0,0,0.5);
+            z-index: 999;
+            align-items: center;
+            justify-content: center;
+        }
+        .chat-box-container {
+            background: #fff;
+            width: 100%;
+            max-width: 540px;
+            height: 82vh;
+            height: 82dvh;
+            border-radius: 14px;
+            display: flex;
+            flex-direction: column;
+            overflow: hidden;
+            box-shadow: 0 10px 30px rgba(0,0,0,0.2);
+        }
+        .chat-header {
+            padding: 12px 14px;
+            border-bottom: 1px solid #eee;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            background: #fff;
+            flex-shrink: 0;
+            gap: 10px;
+        }
+        .chat-header-left {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            min-width: 0;
+            flex: 1;
+        }
+        .mobile-back-icon {
+            display: none;
+            font-size: 22px;
+            line-height: 1;
+            color: #333;
+            background: none;
+            border: none;
+            padding: 2px 6px 2px 0;
+            cursor: pointer;
+            flex-shrink: 0;
+        }
+        .chat-header h3 {
+            margin: 0;
+            font-size: 15px;
+            font-weight: 600;
+            color: #1a1a1a;
+            white-space: nowrap;
+            overflow: hidden;
+            text-overflow: ellipsis;
+        }
+        .chat-sync-tag {
+            font-size: 11px;
+            color: #16a34a;
+            background: #f0fdf4;
+            padding: 2px 7px;
+            border-radius: 10px;
+            flex-shrink: 0;
+        }
+        .chat-close-btn {
+            background: none;
+            border: none;
+            font-size: 24px;
+            line-height: 1;
+            color: #666;
+            cursor: pointer;
+            padding: 2px 6px;
+            flex-shrink: 0;
+        }
+        .chat-messages {
+            flex: 1;
+            min-height: 0;
+            padding: 12px;
+            overflow-y: auto;
+            -webkit-overflow-scrolling: touch;
+            background: #f4f5f7;
+            display: flex;
+            flex-direction: column;
+        }
+        .chat-input-area {
+            padding: 10px 12px;
+            padding-bottom: calc(10px + env(safe-area-inset-bottom));
+            border-top: 1px solid #eee;
+            display: flex;
+            gap: 8px;
+            align-items: center;
+            background: #fff;
+            flex-shrink: 0;
+        }
+        .chat-input-area input[type="text"] {
+            flex: 1;
+            min-width: 0;
+            height: 38px;
+            padding: 0 12px;
+            border: 1px solid #e2e8f0;
+            background: #f8fafc;
+            border-radius: 19px;
+            font-size: 15px;
+            outline: none;
+        }
+        .chat-input-area input[type="text"]:focus {
+            border-color: #f50032;
+            background: #fff;
+        }
+        .img-upload-btn {
+            padding: 0 11px;
+            height: 36px;
+            background: #f3f4f6;
+            color: #333;
+            border: 1px solid #e5e7eb;
+            border-radius: 18px;
+            cursor: pointer;
+            font-size: 13px;
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            gap: 4px;
+            flex-shrink: 0;
+        }
+        .img-upload-btn:hover { background: #e5e7eb; }
+        .chat-input-area button.send-reply-btn {
+            padding: 0 16px;
+            height: 36px;
+            background: #f50032;
+            color: #fff;
+            border: none;
+            border-radius: 18px;
+            cursor: pointer;
+            font-size: 14px;
+            font-weight: 600;
+            flex-shrink: 0;
+        }
+
+        .msg { display: flex; margin-bottom: 12px; align-items: flex-start; width: 100%; }
+        .msg.mine { flex-direction: row-reverse; }
+        .msg .avatar { width: 34px; height: 34px; border-radius: 50%; background: #cbd5e1; display: flex; align-items: center; justify-content: center; font-size: 13px; font-weight: 600; color: #fff; flex-shrink: 0; }
+        .msg.mine .avatar { background: #f50032; }
+        .msg .content {
+            background: #fff;
+            padding: 9px 12px;
+            border-radius: 10px;
+            font-size: 14px;
+            line-height: 1.5;
+            max-width: 76%;
+            margin: 0 8px;
+            word-break: break-word;
+            overflow-wrap: anywhere;
+            box-shadow: 0 1px 2px rgba(0,0,0,0.04);
+        }
+        .msg.mine .content { background: #f50032; color: #fff; border-bottom-right-radius: 3px; }
+        .msg:not(.mine) .content { border-bottom-left-radius: 3px; }
+        .sys-notice-line {
+            align-self: center;
+            background: #e5e7eb;
+            color: #4b5563;
+            font-size: 12px;
+            padding: 4px 12px;
+            border-radius: 12px;
+            margin: 4px 0 12px 0;
+        }
+        .admin-chat-img { display: block; max-width: 190px; max-height: 210px; border-radius: 6px; object-fit: cover; cursor: zoom-in; }
+
+        /* 后台弹窗内商品/订单卡片样式 */
+        .orders-crad { background: #fff; border-radius: 8px; padding: 10px; border: 1px solid #eee; width: 225px; max-width: 100%; color: #333; }
+        .orders-crad .title1 { font-size: 13px; margin: 0 0 8px 0; font-weight: bold; line-height: 1.4; }
+        .image-info { display: flex; gap: 8px; }
+        .image-info img { width: 54px; height: 54px; border-radius: 4px; object-fit: cover; flex-shrink: 0; cursor: zoom-in; }
+        .info-text1 { font-size: 12px; color: #666; margin: 0; line-height: 1.4; white-space: pre-line; }
+        .info-Price { font-size: 14px; color: #f50032; font-weight: bold; margin: 4px 0 0 0; }
+        .order-card-shot { display: block; width: 100%; max-height: 150px; object-fit: cover; border-radius: 6px; margin-top: 8px; border: 1px solid #f1f5f9; cursor: zoom-in; }
+
+        /* 后台全屏大图预览遮罩层 */
+        #adminImageLightbox {
+            display: none;
+            position: fixed;
+            inset: 0;
+            background: rgba(0, 0, 0, 0.92);
+            z-index: 2000;
+            align-items: center;
+            justify-content: center;
+            padding: 16px;
+        }
+        #adminImageLightbox img {
+            max-width: 100%;
+            max-height: 88dvh;
+            object-fit: contain;
+            border-radius: 8px;
+            box-shadow: 0 8px 28px rgba(0,0,0,0.45);
+        }
+        .admin-lightbox-close {
+            position: fixed;
+            top: 16px;
+            right: 18px;
+            width: 38px;
+            height: 38px;
+            border-radius: 50%;
+            border: none;
+            background: rgba(255, 255, 255, 0.18);
+            color: #fff;
+            font-size: 24px;
+            line-height: 1;
+            cursor: pointer;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+        }
+
+        .empty-state { padding: 40px 16px; text-align: center; color: #636E72; }
+        .empty-state i { font-size: 40px; margin-bottom: 12px; color: #CBD5E1; }
+
+        @media (max-width: 768px) {
+            #admin-page { padding: 10px; }
+            .panel { border-radius: 12px; }
+            .panel-header { padding: 12px; }
+            .panel-title { font-size: 16px; }
+            .header-actions { width: 100%; }
+            .header-actions .btn { flex: 1; padding: 9px 8px; font-size: 12px; }
+            .layui-table thead { display: none; }
+            .layui-table, .layui-table tbody, .layui-table tr, .layui-table td { display: block; width: 100%; }
+            .layui-table tr { padding: 12px; border-bottom: 8px solid #F4F6F9; background: #fff; }
+            .layui-table tr:last-child { border-bottom: none; }
+            .layui-table td { padding: 4px 0; border: none; font-size: 13px; }
+            .layui-table td.col-room { display: flex; align-items: center; justify-content: space-between; font-size: 14px; margin-bottom: 4px; }
+            .layui-table td.col-status { display: none; }
+            .layui-table td.col-preview { color: #4b5563; max-width: 100% !important; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+            .layui-table td.col-time { color: #9ca3af; font-size: 12px; margin-bottom: 8px; }
+            .layui-table td.col-action .btn { width: 100%; padding: 9px 12px; font-size: 14px; }
+            #chatModal { background: #fff; align-items: stretch; justify-content: stretch; }
+            .chat-box-container { max-width: 100%; width: 100vw; height: 100vh; height: 100dvh; border-radius: 0; box-shadow: none; }
+            .chat-header { padding: 10px 12px; padding-top: calc(10px + env(safe-area-inset-top)); }
+            .mobile-back-icon { display: inline-flex; align-items: center; }
+            .chat-header h3 { font-size: 15px; }
+            .chat-messages { padding: 10px 10px; }
+            .msg .avatar { width: 32px; height: 32px; font-size: 12px; }
+            .msg .content { max-width: calc(100vw - 96px); font-size: 14px; padding: 8px 11px; margin: 0 7px; }
+            .admin-chat-img { max-width: 165px; max-height: 200px; }
+            .chat-input-area { padding: 8px 10px; padding-bottom: calc(8px + env(safe-area-inset-bottom)); gap: 6px; }
+            .chat-input-area input[type="text"] { font-size: 16px; height: 36px; padding: 0 12px; }
+            .img-upload-btn { padding: 0 10px; height: 36px; font-size: 12px; }
+            .img-upload-btn span { display: none; }
+            .chat-input-area button.send-reply-btn { padding: 0 14px; height: 36px; font-size: 14px; }
+        }
+    </style>
+</head>
+<body>
+
+    <input type="file" id="adminImageInput" accept="image/*" style="display: none;" onchange="handleAdminImageChange(event)">
+    <input type="file" id="presetOrderImageInput" accept="image/*" style="display: none;" onchange="handlePresetOrderImageChange(event)">
+
+    <div id="adminImageLightbox" onclick="closeAdminImageLightbox()">
+        <button type="button" class="admin-lightbox-close" onclick="event.stopPropagation(); closeAdminImageLightbox()" title="关闭">&times;</button>
+        <img id="adminLightboxImgEl" src="" alt="大图预览" onclick="event.stopPropagation()">
+    </div>
+
+    <div id="incomingToast">
+        <div class="toast-top">
+            <div class="toast-title"><i class="fas fa-bell"></i> <span id="toastTitleText">新客户咨询进线</span></div>
+            <button type="button" class="toast-close" onclick="hideIncomingToast()">&times;</button>
+        </div>
+        <div class="toast-body" id="toastBodyText">房间 -- 已接入咨询</div>
+        <div class="toast-actions">
+            <button type="button" class="toast-btn-open" onclick="openToastTargetRoom()">立即查看</button>
+            <button type="button" class="toast-btn-dismiss" onclick="hideIncomingToast()">稍后</button>
+        </div>
+    </div>
+
+    <div id="login-page">
+        <div class="login-container">
+            <div class="login-form">
+                <div class="form-header">
+                    <div class="logo">盼之客服后台</div>
+                    <div class="welcome-text">欢迎回来，请登录您的专属账号</div>
+                </div>
+                <div class="form-group">
+                    <label>用户名</label>
+                    <div class="input-wrapper">
+                        <i class="fas fa-user"></i>
+                        <input type="text" class="form-input" id="loginName" placeholder="请输入用户名" value="" autocomplete="off">
+                    </div>
+                </div>
+                <div class="form-group">
+                    <label>密码</label>
+                    <div class="input-wrapper">
+                        <i class="fas fa-lock"></i>
+                        <input type="password" class="form-input" id="loginPwd" placeholder="请输入密码" value="" autocomplete="new-password">
+                    </div>
+                </div>
+                <div class="remember-forgot">
+                    <label class="remember-me">
+                        <input type="checkbox" id="remember">
+                        <span>记住我</span>
+                    </label>
+                    <a class="forgot-password" onclick="alert('请联系系统管理员重置密码')">忘记密码？</a>
+                </div>
+                <button class="login-btn" onclick="doLogin()">登 录</button>
+            </div>
+        </div>
+    </div>
+
+    <div id="admin-page">
+        <div class="wrapper-md control">
+            <div class="panel panel-default">
+                <div class="panel-header">
+                    <div class="panel-title-wrap">
+                        <h2 class="panel-title">访客列表</h2>
+                        <span class="live-indicator"><span class="live-dot"></span>自动刷新监听中</span>
+                    </div>
+                    <div class="header-actions">
+                        <button type="button" id="autoPopupToggleBtn" class="btn btn-toggle-on" onclick="toggleAutoPopup()">
+                            <i class="fas fa-comment-medical"></i> 自动弹窗：开
+                        </button>
+                        <button type="button" class="btn btn-generate" onclick="openRandomLinkModal()"><i class="fas fa-link"></i> 随机生成客户链接</button>
+                        <button type="button" class="btn btn-primary" onclick="fetchRooms(false)"><i class="fas fa-sync-alt"></i> 刷新列表</button>
+                    </div>
+                </div>
+                <table class="layui-table">
+                    <thead>
+                        <tr>
+                            <th>访客房间号</th>
+                            <th>状态</th>
+                            <th>最后一条消息</th>
+                            <th>最后活跃时间</th>
+                            <th>操作</th>
+                        </tr>
+                    </thead>
+                    <tbody id="visitorList">
+                        <tr><td colspan="5"><div class="empty-state"><i class="fas fa-spinner fa-spin"></i><p>正在加载数据...</p></div></td></tr>
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    </div>
+
+    <div id="linkModal" onclick="if(event.target===this) closeRandomLinkModal()">
+        <div class="link-modal-card">
+            <div class="link-modal-header">
+                <h3>生成客户专属房间链接</h3>
+                <button onclick="closeRandomLinkModal()" style="background:none; border:none; font-size:22px; cursor:pointer; color:#666;">&times;</button>
+            </div>
+            <div class="link-room-row">
+                <span class="link-room-tag" id="generatedRoomTag">新房间号：--</span>
+                <button type="button" class="btn-mini-refresh" onclick="generateNewRandomLink()"><i class="fas fa-random"></i> 更换新房间号</button>
+            </div>
+
+            <div class="order-preset-box">
+                <div class="order-preset-title"><i class="fas fa-gamepad" style="color:#f50032;"></i> 客户游戏账号信息（客户点“发订单”时显示）</div>
+                <div class="preset-field">
+                    <label for="presetGameName">游戏名称</label>
+                    <input type="text" id="presetGameName" placeholder="例如：王者荣耀 / 三角洲行动">
+                </div>
+                <div class="preset-field">
+                    <label for="presetAccountDesc">账号信息（区服 / 账号等级 / 亮点描述）</label>
+                    <textarea id="presetAccountDesc" placeholder="例如：微信区 V10 全英雄全皮肤，可二次实名"></textarea>
+                </div>
+                <div class="preset-field">
+                    <label for="presetOrderPrice">订单价格（元）</label>
+                    <input type="text" id="presetOrderPrice" placeholder="例如：1888">
+                </div>
+                <div class="preset-field" style="margin-bottom: 0;">
+                    <label>游戏截图（可选，点击预览可看大图）</label>
+                    <div class="preset-img-upload">
+                        <button type="button" class="btn-pick-shot" id="pickPresetShotBtn" onclick="triggerPresetOrderImageSelect()">
+                            <i class="fas fa-camera"></i> 上传游戏截图
+                        </button>
+                        <div class="preset-shot-preview" id="presetShotPreviewBox">
+                            <img id="presetShotPreviewImg" src="" alt="游戏截图预览" onclick="openAdminImageLightbox(this.src)">
+                            <button type="button" class="preset-shot-remove" onclick="clearPresetOrderImage()" title="删除截图">&times;</button>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <input type="text" class="link-input-box" id="generatedClientUrl" readonly onclick="this.select()">
+            <div class="link-modal-actions">
+                <button type="button" class="btn-save-link" id="savePresetLinkBtn" onclick="savePresetOrderAndCopy()"><i class="fas fa-check-circle"></i> 保存并复制链接</button>
+                <button type="button" class="btn-copy-link" onclick="copyGeneratedLink()"><i class="fas fa-copy"></i> 仅复制链接</button>
+                <button type="button" class="btn-enter-room" onclick="enterGeneratedRoom()"><i class="fas fa-comments"></i> 打开房间</button>
+            </div>
+            <div class="copy-tip" id="copyStatusTip"></div>
+        </div>
+    </div>
+
+    <div id="chatModal">
+        <div class="chat-box-container">
+            <div class="chat-header">
+                <div class="chat-header-left">
+                    <button type="button" class="mobile-back-icon" onclick="closeChat()" title="返回列表">‹</button>
+                    <h3 id="chatRoomTitle">会话</h3>
+                    <span class="chat-sync-tag">自动刷新</span>
+                </div>
+                <button type="button" class="chat-close-btn" onclick="closeChat()" title="关闭">&times;</button>
+            </div>
+            <div class="chat-messages" id="chatMessages"></div>
+            <div class="chat-input-area">
+                <input type="text" id="chatInput" placeholder="输入回复内容..." onkeydown="if(event.key==='Enter') sendMessage()">
+                <button type="button" class="img-upload-btn" onclick="triggerAdminImageSelect()" title="发送图片">
+                    <i class="fas fa-image"></i><span>图片</span>
+                </button>
+                <button type="button" class="send-reply-btn" onclick="sendMessage()">发送</button>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        // ==========================================
+        // 1. Supabase 与存储桶初始化
+        // ==========================================
+        const SUPABASE_URL = 'https://antbsnjsnncokezgzgsf.supabase.co';
+        const SUPABASE_KEY = 'sb_publishable_L8E8WAdQHCSl8Wt3j3v2Eg_ydTXbrMo';
+        const STORAGE_BUCKET = 'chat-images';
+        const sbClient = window.supabase.createClient(SUPABASE_URL, SUPABASE_KEY);
+
+        const ORDER_CONFIG_PREFIX = '[ORDER_CONFIG]';
+
+        // ==========================================
+        // 大图查看弹窗控制
+        // ==========================================
+        function openAdminImageLightbox(src) {
+            if (!src) return;
+            document.getElementById('adminLightboxImgEl').src = src;
+            document.getElementById('adminImageLightbox').style.display = 'flex';
+        }
+
+        function closeAdminImageLightbox() {
+            document.getElementById('adminImageLightbox').style.display = 'none';
+            document.getElementById('adminLightboxImgEl').src = '';
+        }
+
+        document.addEventListener('click', function(e) {
+            const imgEl = e.target && e.target.closest ? e.target.closest('img.admin-chat-img, img.order-card-shot, .orders-crad .image-info img') : null;
+            if (imgEl && imgEl.src) {
+                e.preventDefault();
+                e.stopPropagation();
+                openAdminImageLightbox(imgEl.src);
+            }
+        });
+
+        // ==========================================
+        // 2. 登录逻辑
+        // ==========================================
+        function doLogin() {
+            var user = document.getElementById('loginName').value.trim();
+            var pass = document.getElementById('loginPwd').value.trim();
+            var remember = document.getElementById('remember').checked;
+
+            if (!user) return alert('请输入用户名');
+            if (!pass) return alert('请输入密码');
+
+            if (user === 'admin' && pass === '147258') {
+                if (remember) {
+                    localStorage.setItem('admin_logged', 'true');
+                } else {
+                    sessionStorage.setItem('admin_logged', 'true');
+                }
+                showAdminPage();
+            } else {
+                alert('账号或密码错误！');
+            }
+        }
+
+        function showAdminPage() {
+            document.getElementById('login-page').style.display = 'none';
+            document.getElementById('admin-page').style.display = 'block';
+            startGlobalAdminMonitor();
+        }
+
+        document.addEventListener('DOMContentLoaded', () => {
+            document.getElementById('loginName').value = '';
+            document.getElementById('loginPwd').value = '';
+            if (localStorage.getItem('admin_logged') === 'true' || sessionStorage.getItem('admin_logged') === 'true') {
+                showAdminPage();
+            }
+        });
+
+        function adminResumeSync() {
+            if (document.getElementById('admin-page').style.display === 'block') {
+                fetchRooms(true);
+                if (currentChatRoom) {
+                    syncActiveChatMessages();
+                }
+            }
+        }
+
+        window.addEventListener('pageshow', adminResumeSync);
+        window.addEventListener('focus', adminResumeSync);
+        document.addEventListener('visibilitychange', function() {
+            if (document.visibilityState === 'visible') {
+                adminResumeSync();
+            }
+        });
+
+        // ==========================================
+        // 3. 图片压缩与存储桶上传
+        // ==========================================
+        function compressAdminImage(file, maxWidth, quality) {
+            return new Promise((resolve, reject) => {
+                const reader = new FileReader();
+                reader.onload = e => {
+                    const img = new Image();
+                    img.onload = () => {
+                        let w = img.width;
+                        let h = img.height;
+                        if (w > maxWidth) {
+                            h = Math.round(h * (maxWidth / w));
+                            w = maxWidth;
+                        }
+                        const canvas = document.createElement('canvas');
+                        canvas.width = w;
+                        canvas.height = h;
+                        const ctx = canvas.getContext('2d');
+                        ctx.drawImage(img, 0, 0, w, h);
+                        canvas.toBlob(blob => {
+                            if (blob) resolve(blob);
+                            else reject(new Error('压缩失败'));
+                        }, 'image/jpeg', quality);
+                    };
+                    img.onerror = reject;
+                    img.src = e.target.result;
+                };
+                reader.onerror = reject;
+                reader.readAsDataURL(file);
+            });
+        }
+
+        async function uploadAdminImageToBucket(file, folderName) {
+            const blob = await compressAdminImage(file, 720, 0.6);
+            const safeFolder = String(folderName || 'admin').replace(/[^a-zA-Z0-9_-]/g, '_');
+            const filePath = `${safeFolder}/${Date.now()}_${Math.random().toString(36).slice(2, 8)}.jpg`;
+
+            const { error: uploadError } = await sbClient.storage
+                .from(STORAGE_BUCKET)
+                .upload(filePath, blob, {
+                    contentType: 'image/jpeg',
+                    cacheControl: '3600',
+                    upsert: false
+                });
+
+            if (uploadError) {
+                throw new Error('图片上传失败：' + uploadError.message);
+            }
+
+            const { data: pubData } = sbClient.storage
+                .from(STORAGE_BUCKET)
+                .getPublicUrl(filePath);
+
+            if (!pubData || !pubData.publicUrl) {
+                throw new Error('获取图片链接失败');
+            }
+            return pubData.publicUrl;
+        }
+
+        // ==========================================
+        // 4. 随机生成客户首页链接 + 绑定游戏账号信息与截图
+        // ==========================================
+        let latestGeneratedRoom = '';
+        let presetOrderImageUrl = '';
+        let savedPresetRoomId = '';
+
+        function buildRandomRoomId() {
+            const chars = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
+            let randomPart = '';
+            for (let i = 0; i < 6; i++) {
+                randomPart += chars.charAt(Math.floor(Math.random() * chars.length));
+            }
+            const timePart = String(Date.now()).slice(-4);
+            return 'VIP_' + timePart + '_' + randomPart;
+        }
+
+        function buildClientHomeUrl(roomCode) {
+            const baseUrl = new URL('index.html', window.location.href);
+            baseUrl.search = '';
+            baseUrl.searchParams.set('room', roomCode);
+            baseUrl.searchParams.set('fresh', '1');
+            return baseUrl.toString();
+        }
+
+        function generateNewRandomLink() {
+            latestGeneratedRoom = buildRandomRoomId();
+            savedPresetRoomId = '';
+            const fullLink = buildClientHomeUrl(latestGeneratedRoom);
+            document.getElementById('generatedRoomTag').innerText = '新房间号：' + latestGeneratedRoom;
+            document.getElementById('generatedClientUrl').value = fullLink;
+            document.getElementById('copyStatusTip').innerText = '';
+        }
+
+        function openRandomLinkModal() {
+            document.getElementById('presetGameName').value = '';
+            document.getElementById('presetAccountDesc').value = '';
+            document.getElementById('presetOrderPrice').value = '';
+            clearPresetOrderImage();
+            generateNewRandomLink();
+            document.getElementById('linkModal').style.display = 'flex';
+        }
+
+        function closeRandomLinkModal() {
+            document.getElementById('linkModal').style.display = 'none';
+        }
+
+        function triggerPresetOrderImageSelect() {
+            const input = document.getElementById('presetOrderImageInput');
+            input.value = '';
+            input.click();
+        }
+
+        function clearPresetOrderImage() {
+            presetOrderImageUrl = '';
+            document.getElementById('presetShotPreviewImg').src = '';
+            document.getElementById('presetShotPreviewBox').style.display = 'none';
+        }
+
+        async function handlePresetOrderImageChange(event) {
+            const file = event.target.files && event.target.files[0];
+            if (!file) return;
+            if (!file.type.startsWith('image/')) {
+                alert('请选择图片文件');
+                return;
+            }
+            const btn = document.getElementById('pickPresetShotBtn');
+            const origHtml = btn.innerHTML;
+            btn.disabled = true;
+            btn.innerHTML = '<i class="fas fa-spinner fa-spin"></i> 上传中...';
+            try {
+                presetOrderImageUrl = await uploadAdminImageToBucket(file, 'preset_' + (latestGeneratedRoom || 'room'));
+                document.getElementById('presetShotPreviewImg').src = presetOrderImageUrl;
+                document.getElementById('presetShotPreviewBox').style.display = 'block';
+            } catch (err) {
+                alert(err.message || '截图上传失败，请检查存储桶配置后重试');
+            } finally {
+                btn.disabled = false;
+                btn.innerHTML = origHtml;
+            }
+        }
+
+        async function writeTextToClipboard(text) {
+            try {
+                if (navigator.clipboard && navigator.clipboard.writeText) {
+                    await navigator.clipboard.writeText(text);
+                    return true;
+                }
+            } catch (e) {}
+            const inputEl = document.getElementById('generatedClientUrl');
+            inputEl.focus();
+            inputEl.select();
+            try {
+                return document.execCommand('copy');
+            } catch (e) {
+                return false;
+            }
+        }
+
+        async function savePresetOrderAndCopy() {
+            if (!latestGeneratedRoom) return;
+            const gameName = document.getElementById('presetGameName').value.trim();
+            const accountDesc = document.getElementById('presetAccountDesc').value.trim();
+            const orderPrice = document.getElementById('presetOrderPrice').value.trim();
+            const tipEl = document.getElementById('copyStatusTip');
+            const saveBtn = document.getElementById('savePresetLinkBtn');
+
+            if (!gameName && !accountDesc && !orderPrice && !presetOrderImageUrl) {
+                alert('请至少填写一项游戏账号信息或上传游戏截图');
+                return;
+            }
+
+            saveBtn.disabled = true;
+            tipEl.style.color = '#64748b';
+            tipEl.innerText = '正在保存账号信息并生成链接...';
+
+            try {
+                const payloadObj = {
+                    gameName: gameName || '游戏账号交易订单',
+                    accountDesc: accountDesc || '官方担保交易账号',
+                    price: orderPrice || '待确认',
+                    image: presetOrderImageUrl || ''
+                };
+                const configText = ORDER_CONFIG_PREFIX + JSON.stringify(payloadObj);
+
+                const { error } = await sbClient
+                    .from('messages')
+                    .insert([{ room: latestGeneratedRoom, sender: 'admin', text: configText }]);
+
+                if (error) {
+                    tipEl.style.color = '#ef4444';
+                    tipEl.innerText = '保存失败：' + error.message;
+                    return;
+                }
+
+                savedPresetRoomId = latestGeneratedRoom;
+
+                const fullLink = buildClientHomeUrl(latestGeneratedRoom);
+                document.getElementById('generatedClientUrl').value = fullLink;
+                const copied = await writeTextToClipboard(fullLink);
+
+                tipEl.style.color = '#16a34a';
+                tipEl.innerText = copied
+                    ? '已绑定账号信息与截图链接并复制！客户打开后点“发订单”即可查看'
+                    : '账号信息已保存！请手动复制上方链接发送给客户';
+            } finally {
+                saveBtn.disabled = false;
+            }
+        }
+
+        async function copyGeneratedLink() {
+            const inputEl = document.getElementById('generatedClientUrl');
+            const tipEl = document.getElementById('copyStatusTip');
+            const linkText = inputEl.value;
+            if (!linkText) return;
+
+            const copied = await writeTextToClipboard(linkText);
+            tipEl.style.color = '#16a34a';
+            if (copied) {
+                tipEl.innerText = savedPresetRoomId === latestGeneratedRoom
+                    ? '已复制带预设订单信息的客户链接！'
+                    : '已复制首页链接，客户打开首页再点联系客服会进入新房间！';
+            } else {
+                tipEl.innerText = '已为你全选链接，请手动复制';
+            }
+        }
+
+        function enterGeneratedRoom() {
+            if (!latestGeneratedRoom) return;
+            const targetRoom = latestGeneratedRoom;
+            closeRandomLinkModal();
+            openChat(targetRoom);
+        }
+
+        // ==========================================
+        // 5. 全局客户进线监听 + 增量补拉 + 聊天同步
+        // ==========================================
+        let currentChatRoom = null;
+        let chatChannel = null;
+        let globalChannel = null;
+        let roomsPollTimer = null;
+        let chatSyncTimer = null;
+        let renderedAdminMsgIds = new Set();
+        let lastAdminRoomMsgId = 0;
+        let recentAdminSentFingerprints = [];
+        let isSendingAdminMsg = false;
+        let isSyncingRooms = false;
+        let isSyncingActiveChat = false;
+        let autoPopupEnabled = true;
+        let knownRoomLatestMsgId = {};
+        let hasInitialRoomsLoaded = false;
+        let unreadCountsByRoom = {};
+        let lastRenderedRoomsSignature = '';
+        let toastTargetRoom = '';
+        let toastHideTimer = null;
+
+        function isOrderConfigText(rawText) {
+            return String(rawText || '').startsWith(ORDER_CONFIG_PREFIX);
+        }
+
+        function isImageUrlText(str) {
+            return /^https?:\/\/.+/i.test(str) && /\.(jpg|jpeg|png|gif|webp)(\?.*)?$/i.test(str);
+        }
+
+        function toggleAutoPopup() {
+            autoPopupEnabled = !autoPopupEnabled;
+            const btn = document.getElementById('autoPopupToggleBtn');
+            if (autoPopupEnabled) {
+                btn.className = 'btn btn-toggle-on';
+                btn.innerHTML = '<i class="fas fa-comment-medical"></i> 自动弹窗：开';
+            } else {
+                btn.className = 'btn btn-toggle-off';
+                btn.innerHTML = '<i class="fas fa-comment-slash"></i> 自动弹窗：关';
+            }
+        }
+
+        function showIncomingToast(roomId, previewText, isJoinEvent) {
+            toastTargetRoom = roomId;
+            document.getElementById('toastTitleText').innerText = isJoinEvent ? '有客户点击了联系客服' : '收到客户新消息';
+            document.getElementById('toastBodyText').innerText = `房间 ${roomId}：${previewText}`;
+            document.getElementById('incomingToast').style.display = 'block';
+
+            if (toastHideTimer) clearTimeout(toastHideTimer);
+            toastHideTimer = setTimeout(hideIncomingToast, 8000);
+        }
+
+        function hideIncomingToast() {
+            document.getElementById('incomingToast').style.display = 'none';
+        }
+
+        function openToastTargetRoom() {
+            const target = toastTargetRoom;
+            hideIncomingToast();
+            if (target) openChat(target);
+        }
+
+        function handleIncomingUserActivity(roomId, rawText, msgId) {
+            if (!roomId || isOrderConfigText(rawText)) return;
+            const isJoinEvent = String(rawText || '').startsWith('[系统提示] 客户已通过');
+            const preview = formatPlainPreview(rawText);
+
+            if (currentChatRoom === roomId) {
+                return;
+            }
+
+            unreadCountsByRoom[roomId] = (unreadCountsByRoom[roomId] || 0) + 1;
+            showIncomingToast(roomId, preview, isJoinEvent);
+
+            if (autoPopupEnabled && !currentChatRoom) {
+                openChat(roomId);
+            }
+        }
+
+        function startGlobalAdminMonitor() {
+            fetchRooms(true);
+
+            if (globalChannel) {
+                sbClient.removeChannel(globalChannel);
+            }
+
+            globalChannel = sbClient
+                .channel('admin-global-messages')
+                .on('postgres_changes', { event: 'INSERT', schema: 'public', table: 'messages' }, payload => {
+                    const newMsg = payload.new;
+                    if (!newMsg || !newMsg.room || isOrderConfigText(newMsg.text)) return;
+
+                    if (newMsg.id) {
+                        knownRoomLatestMsgId[newMsg.room] = newMsg.id;
+                    }
+
+                    if (newMsg.sender === 'user') {
+                        handleIncomingUserActivity(newMsg.room, newMsg.text, newMsg.id);
+                    }
+
+                    if (currentChatRoom === newMsg.room) {
+                        if (newMsg.id && Number(newMsg.id) > lastAdminRoomMsgId) {
+                            lastAdminRoomMsgId = Number(newMsg.id);
+                        }
+                        if (newMsg.id && renderedAdminMsgIds.has(newMsg.id)) return;
+                        if (consumeAdminSentIfMatched(newMsg.sender, newMsg.text)) {
+                            if (newMsg.id) renderedAdminMsgIds.add(newMsg.id);
+                            return;
+                        }
+                        appendMessage(newMsg);
+                    }
+
+                    fetchRooms(true);
+                })
+                .subscribe();
+
+            if (roomsPollTimer) clearInterval(roomsPollTimer);
+            roomsPollTimer = setInterval(() => {
+                fetchRooms(true);
+            }, 10000);
+        }
+
+        function getAdminFingerprint(sender, text) {
+            return `${sender || ''}::${text || ''}`;
+        }
+
+        function markAdminSent(sender, text) {
+            const fp = getAdminFingerprint(sender, text);
+            recentAdminSentFingerprints.push({ fp, ts: Date.now() });
+            if (recentAdminSentFingerprints.length > 30) {
+                recentAdminSentFingerprints.shift();
+            }
+        }
+
+        function consumeAdminSentIfMatched(sender, text) {
+            const fp = getAdminFingerprint(sender, text);
+            const now = Date.now();
+            recentAdminSentFingerprints = recentAdminSentFingerprints.filter(item => now - item.ts < 8000);
+            const idx = recentAdminSentFingerprints.findIndex(item => item.fp === fp);
+            if (idx !== -1) {
+                recentAdminSentFingerprints.splice(idx, 1);
+                return true;
+            }
+            return false;
+        }
+
+        function formatPlainPreview(rawText) {
+            const str = String(rawText || '');
+            if (str.startsWith('[系统提示] 客户已通过')) return str.replace('[系统提示] ', '');
+            if (str.startsWith('data:image/') || isImageUrlText(str)) return '[图片]';
+            if (str.includes('orders-crad')) return '[订单/商品卡片]';
+            return str;
+        }
+
+        function formatLastPreview(rawText) {
+            return escapeHtml(formatPlainPreview(rawText));
+        }
+
+        function formatAdminMessageContent(rawText) {
+            const str = String(rawText || '');
+            if (str.startsWith('data:image/') || isImageUrlText(str)) {
+                return `<img class="admin-chat-img" src="${escapeHtml(str)}" alt="图片消息" loading="lazy">`;
+            }
+            if (str.startsWith('<div class="orders-crad">') && str.endsWith('</div>')) {
+                return str;
+            }
+            return escapeHtml(str);
+        }
+
+        async function fetchRooms(isSilent) {
+            if (isSyncingRooms) return;
+            isSyncingRooms = true;
+            const tbody = document.getElementById('visitorList');
+
+            try {
+                const { data, error } = await sbClient
+                    .from('messages')
+                    .select('id, room, text, sender, created_at')
+                    .order('id', { ascending: false })
+                    .limit(180);
+
+                if (error || !Array.isArray(data)) {
+                    if (!isSilent) {
+                        lastRenderedRoomsSignature = '';
+                        tbody.innerHTML = '<tr><td colspan="5"><div class="empty-state"><i class="fas fa-exclamation-triangle"></i><p>加载失败</p></div></td></tr>';
+                    }
+                    return;
+                }
+
+                const roomsMap = {};
+                data.forEach(msg => {
+                    if (!msg || !msg.room || isOrderConfigText(msg.text)) return;
+                    if (!roomsMap[msg.room]) roomsMap[msg.room] = msg;
+                });
+
+                const rooms = Object.values(roomsMap);
+
+                rooms.forEach(room => {
+                    const prevLatestId = knownRoomLatestMsgId[room.room];
+                    if (room.id && prevLatestId !== room.id) {
+                        knownRoomLatestMsgId[room.room] = room.id;
+                        if (hasInitialRoomsLoaded && room.sender === 'user') {
+                            handleIncomingUserActivity(room.room, room.text, room.id);
+                        }
+                    }
+                });
+                hasInitialRoomsLoaded = true;
+
+                if (rooms.length === 0) {
+                    if (lastRenderedRoomsSignature !== 'EMPTY') {
+                        lastRenderedRoomsSignature = 'EMPTY';
+                        tbody.innerHTML = '<tr><td colspan="5"><div class="empty-state"><i class="fas fa-users"></i><p>暂无访客记录</p></div></td></tr>';
+                    }
+                    return;
+                }
+
+                const nextSignature = rooms.map(room => {
+                    const diffMin = (new Date() - new Date(room.created_at)) / 1000 / 60;
+                    const onlineFlag = diffMin < 5 ? '1' : '0';
+                    const unreadNum = unreadCountsByRoom[room.room] || 0;
+                    return `${room.room}|${room.id || ''}|${onlineFlag}|${unreadNum}|${room.text || ''}`;
+                }).join('||');
+
+                if (isSilent && nextSignature === lastRenderedRoomsSignature) {
+                    return;
+                }
+                lastRenderedRoomsSignature = nextSignature;
+
+                tbody.innerHTML = '';
+                rooms.forEach(room => {
+                    const diffMin = (new Date() - new Date(room.created_at)) / 1000 / 60;
+                    const isOnline = diffMin < 5;
+                    const statusHtml = isOnline ? '<span class="status-badge status-online">正在会话</span>' : '<span class="status-badge status-offline">已离线</span>';
+                    const unreadNum = unreadCountsByRoom[room.room] || 0;
+                    const unreadHtml = unreadNum > 0 ? `<span class="unread-badge">${unreadNum}</span>` : '';
+
+                    const tr = document.createElement('tr');
+                    tr.innerHTML = `
+                        <td class="col-room"><span><strong>${escapeHtml(room.room)}</strong>${unreadHtml}</span>${statusHtml}</td>
+                        <td class="col-status">${statusHtml}</td>
+                        <td class="col-preview" style="max-width: 300px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis;">${formatLastPreview(room.text)}</td>
+                        <td class="col-time">${new Date(room.created_at).toLocaleString()}</td>
+                        <td class="col-action">
+                            <button class="btn btn-primary" data-room="${escapeHtml(room.room)}" onclick="openChat(this.dataset.room)">
+                                <i class="fas fa-comment-dots"></i> 进入回复
+                            </button>
+                        </td>
+                    `;
+                    tbody.appendChild(tr);
+                });
+            } finally {
+                isSyncingRooms = false;
+            }
+        }
+
+        async function syncActiveChatMessages() {
+            if (!currentChatRoom || isSyncingActiveChat) return;
+            isSyncingActiveChat = true;
+            const targetRoom = currentChatRoom;
+            try {
+                let query = sbClient
+                    .from('messages')
+                    .select('id, room, sender, text, created_at')
+                    .eq('room', targetRoom)
+                    .order('id', { ascending: true });
+
+                if (lastAdminRoomMsgId > 0) {
+                    query = query.gt('id', lastAdminRoomMsgId);
+                }
+
+                const { data, error } = await query;
+                if (error || !Array.isArray(data) || currentChatRoom !== targetRoom) return;
+                data.forEach(msg => {
+                    if (!msg) return;
+                    if (msg.id && Number(msg.id) > lastAdminRoomMsgId) {
+                        lastAdminRoomMsgId = Number(msg.id);
+                    }
+                    if (isOrderConfigText(msg.text)) return;
+                    if (msg.id && renderedAdminMsgIds.has(msg.id)) return;
+                    if (consumeAdminSentIfMatched(msg.sender, msg.text)) {
+                        if (msg.id) renderedAdminMsgIds.add(msg.id);
+                        return;
+                    }
+                    appendMessage(msg);
+                });
+            } finally {
+                isSyncingActiveChat = false;
+            }
+        }
+
+        async function openChat(roomId) {
+            currentChatRoom = roomId;
+            delete unreadCountsByRoom[roomId];
+            if (toastTargetRoom === roomId) hideIncomingToast();
+
+            renderedAdminMsgIds.clear();
+            lastAdminRoomMsgId = 0;
+            recentAdminSentFingerprints = [];
+            document.getElementById('chatModal').style.display = 'flex';
+            document.getElementById('chatRoomTitle').innerText = '房间：' + roomId;
+
+            const msgContainer = document.getElementById('chatMessages');
+            msgContainer.innerHTML = '<div style="text-align:center; color:#999; padding: 20px 0;">加载消息中...</div>';
+
+            const { data, error } = await sbClient
+                .from('messages')
+                .select('id, room, sender, text, created_at')
+                .eq('room', roomId)
+                .order('id', { ascending: true });
+
+            msgContainer.innerHTML = '';
+            if (!error && data && data.length > 0) {
+                data.forEach(msg => {
+                    if (msg && msg.id && Number(msg.id) > lastAdminRoomMsgId) {
+                        lastAdminRoomMsgId = Number(msg.id);
+                    }
+                    appendMessage(msg);
+                });
+            }
+            msgContainer.scrollTop = msgContainer.scrollHeight;
+
+            if (chatChannel) sbClient.removeChannel(chatChannel);
+            chatChannel = sbClient
+                .channel('admin-room-' + roomId)
+                .on('postgres_changes', { event: 'INSERT', schema: 'public', table: 'messages', filter: `room=eq.${roomId}` }, payload => {
+                    const newMsg = payload.new;
+                    if (!newMsg) return;
+                    if (newMsg.id && Number(newMsg.id) > lastAdminRoomMsgId) {
+                        lastAdminRoomMsgId = Number(newMsg.id);
+                    }
+                    if (isOrderConfigText(newMsg.text)) return;
+                    if (newMsg.id && renderedAdminMsgIds.has(newMsg.id)) return;
+                    if (consumeAdminSentIfMatched(newMsg.sender, newMsg.text)) {
+                        if (newMsg.id) renderedAdminMsgIds.add(newMsg.id);
+                        return;
+                    }
+                    appendMessage(newMsg);
+                })
+                .subscribe();
+
+            if (chatSyncTimer) clearInterval(chatSyncTimer);
+            chatSyncTimer = setInterval(syncActiveChatMessages, 5000);
+            fetchRooms(true);
+        }
+
+        function closeChat() {
+            document.getElementById('chatModal').style.display = 'none';
+            currentChatRoom = null;
+            if (chatChannel) { sbClient.removeChannel(chatChannel); chatChannel = null; }
+            if (chatSyncTimer) { clearInterval(chatSyncTimer); chatSyncTimer = null; }
+            fetchRooms(true);
+        }
+
+        function appendMessage(msgObj) {
+            if (!msgObj) return;
+            const rawText = String(msgObj.text || '');
+            if (isOrderConfigText(rawText)) {
+                if (msgObj.id) renderedAdminMsgIds.add(msgObj.id);
+                return;
+            }
+            if (msgObj.id && renderedAdminMsgIds.has(msgObj.id)) return;
+            if (msgObj.id) renderedAdminMsgIds.add(msgObj.id);
+
+            const msgContainer = document.getElementById('chatMessages');
+
+            if (rawText.startsWith('[系统提示] 客户已通过')) {
+                const notice = document.createElement('div');
+                notice.className = 'sys-notice-line';
+                notice.innerText = rawText.replace('[系统提示] ', '');
+                msgContainer.appendChild(notice);
+                msgContainer.scrollTop = msgContainer.scrollHeight;
+                return;
+            }
+
+            const isMine = msgObj.sender === 'admin';
+            const contentHtml = formatAdminMessageContent(rawText);
+            const div = document.createElement('div');
+            div.className = `msg ${isMine ? 'mine' : ''}`;
+            div.innerHTML = `<div class="avatar">${isMine ? '客' : '买'}</div><div class="content">${contentHtml}</div>`;
+            msgContainer.appendChild(div);
+            msgContainer.scrollTop = msgContainer.scrollHeight;
+        }
+
+        async function pushAdminPayload(payloadText) {
+            const text = String(payloadText || '').trim();
+            if (!text || !currentChatRoom || isSendingAdminMsg) return false;
+
+            isSendingAdminMsg = true;
+            try {
+                const { error } = await sbClient
+                    .from('messages')
+                    .insert([{ room: currentChatRoom, sender: 'admin', text: text }]);
+
+                if (error) {
+                    alert('发送失败：' + error.message + '（已保留输入内容）');
+                    return false;
+                }
+
+                markAdminSent('admin', text);
+                appendMessage({ sender: 'admin', text: text });
+                fetchRooms(true);
+                return true;
+            } catch (err) {
+                alert('发送失败，请稍后重试（已保留输入内容）');
+                return false;
+            } finally {
+                isSendingAdminMsg = false;
+            }
+        }
+
+        async function sendMessage() {
+            const input = document.getElementById('chatInput');
+            const text = input.value.trim();
+            if (!text || !currentChatRoom || isSendingAdminMsg) return;
+            const ok = await pushAdminPayload(text);
+            if (ok) {
+                input.value = '';
+            }
+        }
+
+        function triggerAdminImageSelect() {
+            if (!currentChatRoom) return;
+            const input = document.getElementById('adminImageInput');
+            input.value = '';
+            input.click();
+        }
+
+        async function handleAdminImageChange(event) {
+            const file = event.target.files && event.target.files[0];
+            if (!file || !currentChatRoom) return;
+            if (!file.type.startsWith('image/')) {
+                alert('请选择图片文件');
+                return;
+            }
+            try {
+                const imgUrl = await uploadAdminImageToBucket(file, currentChatRoom);
+                await pushAdminPayload(imgUrl);
+            } catch (err) {
+                alert(err.message || '图片上传失败，请检查存储桶配置后重试');
+            }
+        }
+
+        function escapeHtml(text) {
+            return String(text || '').replace(/[&<>"']/g, m => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[m]));
+        }
+    </script>
+</body>
+</html>

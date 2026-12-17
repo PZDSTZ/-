@@ -1,0 +1,562 @@
+<!DOCTYPE html>
+<html lang="zh-cn">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0,maximum-scale=1.0,user-scalable=no">
+    <title>盼之代售 - 玩家虚拟财产的守护者</title>
+    <link rel="shortcut icon" href="https://oss.pzds.com/mobile-favicon/favicon.ico" type="image/x-icon">
+    <style>
+        :root {
+            --primary: #f50032;
+            --bg: #f4f5f7;
+            --text: #1a1a1a;
+            --sub: #8a8f99;
+        }
+        * { box-sizing: border-box; margin: 0; padding: 0; -webkit-tap-highlight-color: transparent; }
+        body { background: var(--bg); font-family: -apple-system, BlinkMacSystemFont, "PingFang SC", sans-serif; padding-bottom: 70px; }
+
+        /* 顶部导航 */
+        .header { background: #fff; padding: 12px 15px; display: flex; justify-content: space-between; align-items: center; position: sticky; top: 0; z-index: 100; box-shadow: 0 2px 8px rgba(0,0,0,0.03); }
+        .header-title { font-size: 17px; font-weight: 600; color: var(--text); }
+        .header-title span { color: var(--primary); }
+        .header-right a { margin-left: 15px; text-decoration: none; color: var(--sub); font-size: 12px; display: inline-flex; flex-direction: column; align-items: center; }
+        .header-right img { width: 22px; height: 22px; margin-bottom: 3px; border-radius: 50%; }
+
+        /* 滚动公告 */
+        .notice-bar { background: #fff; padding: 10px 15px; display: flex; align-items: center; font-size: 12px; color: var(--sub); border-bottom: 1px solid #f0f1f4; }
+        .notice-bar img { width: 14px; margin-right: 6px; }
+
+        /* ======== 轮播图（16:7） ======== */
+        .banner-swiper {
+            width: 100%;
+            background: #fff;
+            padding: 10px 12px;
+        }
+        .swiper-container {
+            width: 100%;
+            aspect-ratio: 16 / 7;
+            border-radius: 12px;
+            overflow: hidden;
+            position: relative;
+            box-shadow: 0 4px 12px rgba(0,0,0,0.06);
+            touch-action: pan-y;
+            background: #f0f0f0;
+            margin: 0 auto;
+        }
+        .swiper-wrapper {
+            display: flex;
+            transition: transform 0.4s cubic-bezier(0.25, 0.46, 0.45, 0.94);
+            height: 100%;
+        }
+        .swiper-slide {
+            flex: 0 0 100%;
+            width: 100%;
+            height: 100%;
+        }
+        .swiper-slide img {
+            width: 100%;
+            height: 100%;
+            object-fit: cover;
+            object-position: center;
+            display: block;
+        }
+        .swiper-slide img.banner-img-3 { object-position: center 20%; }
+        .swiper-slide img.banner-img-4 { object-position: center 50%; }
+        
+        /* 小圆点 */
+        .swiper-pagination {
+            position: absolute;
+            bottom: 8px;
+            left: 0;
+            width: 100%;
+            display: flex;
+            justify-content: center;
+            gap: 6px;
+            z-index: 10;
+        }
+        .swiper-dot {
+            width: 6px;
+            height: 6px;
+            border-radius: 50%;
+            background: rgba(255,255,255,0.55);
+            transition: all 0.3s;
+            box-shadow: 0 1px 3px rgba(0,0,0,0.25);
+            cursor: pointer;
+        }
+        .swiper-dot.active {
+            width: 14px;
+            border-radius: 3px;
+            background: #fff;
+        }
+
+        /* 金刚区 */
+        .nav-grid { display: flex; background: #fff; padding: 16px 5px; justify-content: space-around; border-radius: 12px; margin: 10px; }
+        .nav-item { flex: 1; display: flex; flex-direction: column; align-items: center; text-decoration: none; color: var(--text); font-size: 12px; font-weight: 500; }
+        .nav-item img { width: 44px; height: 44px; margin-bottom: 8px; object-fit: contain; }
+
+        /* 游戏分类 */
+        .game-box { background: #fff; padding: 16px 10px 0; margin: 10px; border-radius: 12px; }
+        .game-grid { display: flex; flex-wrap: wrap; }
+        .game-item { width: 25%; display: flex; flex-direction: column; align-items: center; text-align: center; margin-bottom: 20px; text-decoration: none; color: var(--text); font-size: 12px; line-height: 1.2; }
+        .game-item img { width: 52px; height: 52px; border-radius: 14px; margin-bottom: 8px; object-fit: cover; box-shadow: 0 2px 6px rgba(0,0,0,0.05); }
+
+        /* 数据展示区 */
+        .data-box { display: flex; margin: 10px; gap: 10px; }
+        .data-left { flex: 1.2; background: #fff; border-radius: 12px; padding: 15px; }
+        .data-left-title { display: flex; align-items: center; color: var(--primary); font-weight: bold; font-size: 14px; margin-bottom: 8px; }
+        .data-left-title img { width: 16px; margin-right: 6px; }
+        .data-left-num { font-size: 28px; font-weight: 800; color: var(--text); margin-bottom: 12px; }
+        .rank-item { display: flex; justify-content: space-between; align-items: center; font-size: 13px; margin-bottom: 10px; color: var(--text); }
+        .rank-item-left { display: flex; align-items: center; }
+        .rank-item-left img.game-icon { width: 22px; height: 22px; border-radius: 6px; margin-right: 8px; object-fit: cover; }
+        .rank-item-left img.rank-icon { width: 16px; margin-right: 6px; }
+        .rank-count { color: var(--sub); font-size: 12px; }
+
+        .data-right { flex: 1; display: flex; flex-direction: column; gap: 10px; }
+        .data-right-box { flex: 1; background: #fff; border-radius: 12px; padding: 15px; display: flex; flex-direction: column; justify-content: center; }
+        .data-right-box .title { font-size: 14px; font-weight: bold; margin-bottom: 6px; color: var(--text); }
+        .data-right-box .desc { font-size: 12px; color: var(--sub); line-height: 1.5; }
+        .data-right-box .desc span { color: var(--primary); font-weight: bold; }
+
+        /* 平台保障 */
+        .guarantee { background: #fff; padding: 20px 15px; margin: 10px; border-radius: 12px; }
+        .guarantee-title { text-align: center; font-size: 16px; font-weight: bold; margin-bottom: 20px; color: var(--text); }
+        .guarantee-item { display: flex; gap: 12px; margin-bottom: 20px; align-items: center; }
+        .guarantee-item:last-child { margin-bottom: 0; }
+        .guarantee-item img.icon { width: 36px; height: 36px; }
+        .guarantee-text { flex: 1; }
+        .guarantee-text h4 { font-size: 14px; color: var(--text); margin-bottom: 4px; font-weight: 600; }
+        .guarantee-text p { font-size: 12px; color: var(--sub); line-height: 1.5; }
+
+        /* ======== 选择盼之的理由 ======== */
+        .reason-section { background: #fff; padding: 24px 20px; margin: 10px; border-radius: 12px; }
+        .reason-header { margin-bottom: 20px; }
+        .reason-title-row { display: flex; align-items: center; gap: 10px; margin-bottom: 8px; }
+        .reason-num { font-size: 28px; font-weight: 900; color: #1a1a1a; letter-spacing: -1px; }
+        .reason-slash { font-size: 24px; color: #999; font-weight: 300; }
+        .reason-title { font-size: 24px; font-weight: bold; color: #1a1a1a; }
+        .reason-subtitle { font-size: 14px; color: #333; font-weight: 500; }
+        
+        .reason-main-card { 
+            background: #f8f9fb; border-radius: 12px; padding: 18px; margin-bottom: 12px; 
+        }
+        .reason-main-card .icon { font-size: 22px; margin-bottom: 10px; display: block; }
+        .reason-main-card .title { font-size: 17px; font-weight: bold; color: #1a1a1a; margin-bottom: 8px; }
+        .reason-main-card .desc { font-size: 13px; color: #666; line-height: 1.5; }
+        .reason-main-card .desc span { color: #a36b3d; font-weight: bold; }
+
+        .reason-grid { display: flex; flex-wrap: wrap; gap: 12px; }
+        .reason-card { 
+            background: #f8f9fb; border-radius: 12px; padding: 18px; 
+            width: calc(50% - 6px); display: flex; flex-direction: column;
+        }
+        .reason-card .icon { font-size: 22px; margin-bottom: 12px; display: block; }
+        .reason-card .title { font-size: 15px; font-weight: bold; color: #1a1a1a; margin-bottom: 8px; }
+        .reason-card .desc { font-size: 12px; color: #888; line-height: 1.5; }
+
+        /* 底部导航栏 */
+        .bottom-nav { position: fixed; bottom: 0; left: 0; width: 100%; background: #fff; display: flex; justify-content: space-around; padding: 8px 0; box-shadow: 0 -2px 10px rgba(0,0,0,0.05); z-index: 200; padding-bottom: env(safe-area-inset-bottom); }
+        .nav-btn { display: flex; flex-direction: column; align-items: center; text-decoration: none; color: var(--sub); font-size: 10px; gap: 4px; }
+        .nav-btn.active { color: var(--primary); }
+        .nav-btn img { width: 24px; height: 24px; object-fit: contain; }
+    </style>
+</head>
+<body>
+
+    <header class="header">
+        <div class="header-title">玩家<span>虚拟财产</span>的守护者 <span>为您的交易保驾护航</span></div>
+        <div class="header-right">
+            <a href="chat.html?entry=header_cs" data-cs-entry="header_cs"><img src="https://oss.pzds.com/alimini/Slice%20118%402x.png">客服</a>
+        </div>
+    </header>
+
+    <div class="notice-bar">
+        <img src="https://oss.pzds.com/alimini/202308231607116.png"> 官方品牌 · 交易保障 · 1对1专属客服为您服务
+    </div>
+
+    <!-- 轮播图区域 -->
+    <div class="banner-swiper">
+        <div class="swiper-container" id="swiperContainer">
+            <div class="swiper-wrapper" id="swiperWrapper">
+                <div class="swiper-slide"><img src="https://img.remit.ee/i/4BxyosfbFHWJ" alt="banner1"></div>
+                <div class="swiper-slide"><img src="https://img.remit.ee/i/nqAnej4PLO1P" alt="banner2"></div>
+                <div class="swiper-slide"><img class="banner-img-3" src="https://img.remit.ee/i/CDyFPYhYx6H7" alt="banner3"></div>
+                <div class="swiper-slide"><img class="banner-img-4" src="https://img.remit.ee/i/k1TG3osOzjZX" alt="banner4"></div>
+            </div>
+            <div class="swiper-pagination" id="swiperPagination">
+                <div class="swiper-dot active" onclick="goToSlide(0)"></div>
+                <div class="swiper-dot" onclick="goToSlide(1)"></div>
+                <div class="swiper-dot" onclick="goToSlide(2)"></div>
+                <div class="swiper-dot" onclick="goToSlide(3)"></div>
+            </div>
+        </div>
+    </div>
+
+    <!-- 金刚区（5个选项均跳转到联系客服 chat.html） -->
+    <div class="nav-grid">
+        <a href="chat.html?entry=account_buy" data-cs-entry="account_buy" class="nav-item"><img src="https://oss.pzds.com/mobileV3/icon-home_game.png">账号选购</a>
+        <a href="chat.html?entry=intermediary" data-cs-entry="intermediary" class="nav-item"><img src="https://oss.pzds.com/mobileV3/icon-home_intermediary.png">中介担保</a>
+        <a href="chat.html?entry=valuation" data-cs-entry="valuation" class="nav-item"><img src="https://oss.pzds.com/mobileV3/icon-home_valuationV2.png">账号估值</a>
+        <a href="chat.html?entry=security" data-cs-entry="security" class="nav-item"><img src="https://oss.pzds.com/mobileV3/icon-home_security.png">安全保障</a>
+        <a href="chat.html?entry=help" data-cs-entry="help" class="nav-item"><img src="https://oss.pzds.com/mobileV3/icon-home_help.png">帮助中心</a>
+    </div>
+
+    <!-- 游戏分类 -->
+    <div class="game-box">
+        <div class="game-grid">
+            <a href="profile.html" class="game-item"><img src="https://img.remit.ee/i/eCqz30rPmlim">三角洲行动</a>
+            <a href="profile.html" class="game-item"><img src="https://tse1.mm.bing.net/th/id/OIP.aod-Wiq3PwQATcW8NKrH4QAAAA?r=0&rs=1&pid=ImgDetMain&o=7&rm=3">超自然行动组</a>
+            <a href="profile.html" class="game-item"><img src="https://img.remit.ee/i/bDSrd2kuZgn5">王者荣耀</a>
+            <a href="profile.html" class="game-item"><img src="https://img.remit.ee/i/2qwmOkbt1Mw0">和平精英</a>
+            <a href="profile.html" class="game-item"><img src="https://img.remit.ee/i/Wk38LDqU4mch">穿越火线</a>
+            <a href="profile.html" class="game-item"><img src="https://img.remit.ee/i/p65Mnci5QeQt">原神</a>
+            <a href="profile.html" class="game-item"><img src="https://img.remit.ee/i/9K1YnoeDCFni">逆水寒手游</a>
+            <a href="profile.html" class="game-item"><img src="https://img.remit.ee/i/fazh22bkBY7m">永劫无间</a>
+            <a href="profile.html" class="game-item"><img src="https://img.remit.ee/i/l9cY8ZvWd97N">光遇</a>
+            <a href="profile.html" class="game-item"><img src="https://img.remit.ee/i/wipKM1ZQOtZ1">无畏契约</a>
+            <a href="profile.html" class="game-item"><img src="https://img.remit.ee/i/F1KOXs3zrrTF">蛋仔派对</a>
+            <a href="profile.html" class="game-item"><img src="https://img.remit.ee/i/x3ejlkcNqGjm">火影忍者</a>
+        </div>
+    </div>
+
+    <div class="data-box">
+        <div class="data-left">
+            <div class="data-left-title"><img src="https://oss.pzds.com/alimini/202308231607116.png">昨日成交</div>
+            <div class="data-left-num">32572</div>
+            <div class="rank-item">
+                <div class="rank-item-left">
+                    <img class="game-icon" src="https://img.remit.ee/i/eCqz30rPmlim">
+                    <img class="rank-icon" src="https://oss.pzds.com/mobileV3/no1.png">三角洲行动
+                </div>
+                <div class="rank-count">3358</div>
+            </div>
+            <div class="rank-item">
+                <div class="rank-item-left">
+                    <img class="game-icon" src="https://tse1.mm.bing.net/th/id/OIP.aod-Wiq3PwQATcW8NKrH4QAAAA?r=0&rs=1&pid=ImgDetMain&o=7&rm=3">
+                    <img class="rank-icon" src="https://oss.pzds.com/mobileV3/no2.png">超自然行动组
+                </div>
+                <div class="rank-count">2490</div>
+            </div>
+            <div class="rank-item">
+                <div class="rank-item-left"><img class="game-icon" src="https://img.remit.ee/i/bDSrd2kuZgn5"><img class="rank-icon" src="https://oss.pzds.com/mobileV3/no3.png">王者荣耀</div>
+                <div class="rank-count">2456</div>
+            </div>
+        </div>
+        <div class="data-right">
+            <div class="data-right-box">
+                <div class="title">追回中心</div>
+                <div class="desc">安全交易 <span>3277431个账号</span></div>
+            </div>
+            <div class="data-right-box">
+                <div class="title">安全中心</div>
+                <div class="desc">黑号查询<br>防骗技巧</div>
+            </div>
+        </div>
+    </div>
+
+    <div class="guarantee">
+        <div class="guarantee-title">保障虚拟财产 买卖账号无忧</div>
+        <div class="guarantee-item">
+            <img class="icon" src="https://oss.pzds.com/mobileV3/202310101323267.png">
+            <div class="guarantee-text">
+                <h4>平台介绍</h4>
+                <p>累计注册用户过百万, 强大的律师、客服、售后团队保驾护航。</p>
+            </div>
+        </div>
+        <div class="guarantee-item">
+            <img class="icon" src="https://oss.pzds.com/mobileV3/202310101323265.png">
+            <div class="guarantee-text">
+                <h4>服务介绍</h4>
+                <p>提供账号交易, 估值回收, 中介担保等交易服务。</p>
+            </div>
+        </div>
+        <div class="guarantee-item">
+            <img class="icon" src="https://oss.pzds.com/mobileV3/202310101323264.png">
+            <div class="guarantee-text">
+                <h4>安心售后</h4>
+                <p>账号被找回, 7天内追回无果将依据政策赔付买家。</p>
+            </div>
+        </div>
+    </div>
+
+    <!-- ======== 选择盼之的理由 ======== -->
+    <div class="reason-section">
+        <div class="reason-header">
+            <div class="reason-title-row">
+                <span class="reason-num"></span>
+                <span class="reason-slash">/</span>
+                <span class="reason-title">选择盼之的理由</span>
+            </div>
+            <div class="reason-subtitle">国内领先标杆，更安全的游戏服务生态平台</div>
+        </div>
+        
+        <div class="reason-main-card">
+            <span class="icon"></span>
+            <div class="title">行业独家 永久找回包赔</div>
+            <div class="desc">处理时效领先行业均值<span>114.3%</span>，最高可赔号价的<span>360%</span></div>
+        </div>
+
+        <div class="reason-grid">
+            <div class="reason-card">
+                <span class="icon"></span>
+                <div class="title">全品类海量精品号源</div>
+                <div class="desc">账号交易全覆盖，甄选好物一键入手</div>
+            </div>
+            <div class="reason-card">
+                <span class="icon"></span>
+                <div class="title">签署电子合同·法律兜底</div>
+                <div class="desc">签约即受法律保护，交易全程合法兜底</div>
+            </div>
+            <div class="reason-card">
+                <span class="icon"></span>
+                <div class="title">7×24h真人客服·秒级响应</div>
+                <div class="desc">确定意向支付订单后，1v1客服全程服务</div>
+            </div>
+            <div class="reason-card">
+                <span class="icon"></span>
+                <div class="title">7天极速理赔·全流程闭环</div>
+                <div class="desc">极速理赔不拖沓，全流程安心保障</div>
+            </div>
+        </div>
+    </div>
+
+    <!-- 底部导航栏（买号、卖号、消息均跳转到联系客服 chat.html） -->
+    <div class="bottom-nav">
+        <a href="index.html" class="nav-btn active">
+            <img src="https://oss.pzds.com/mobileV3/icon-home_game.png" style="filter: grayscale(100%) opacity(0.5);">
+            首页
+        </a>
+        <a href="chat.html?entry=buy" data-cs-entry="buy" class="nav-btn">
+            <img src="https://oss.pzds.com/mobileV3/icon-home_intermediary.png">
+            买号
+        </a>
+        <a href="chat.html?entry=sell" data-cs-entry="sell" class="nav-btn">
+            <img src="https://oss.pzds.com/mobileV3/icon-home_valuationV2.png">
+            卖号
+        </a>
+        <a href="chat.html?entry=message" data-cs-entry="message" class="nav-btn">
+            <img src="https://oss.pzds.com/mobileV3/icon-home_help.png">
+            消息
+        </a>
+        <a href="profile.html" class="nav-btn">
+            <img src="https://oss.pzds.com/mobileV3/icon-home_security.png">
+            我的
+        </a>
+    </div>
+
+    <script>
+        (function() {
+            const ROOM_STORAGE_KEY = 'pz_chat_room_id';
+            const CHAT_PAGE_NAME = 'chat.html'; // 若线上聊天页叫 chat_2.html，请改这里
+            let memoryRoom = '';
+
+            function saveRoomId(val) {
+                const clean = String(val || '').trim();
+                if (!clean || clean === '888') return;
+                memoryRoom = clean;
+                try { if (window.localStorage) window.localStorage.setItem(ROOM_STORAGE_KEY, clean); } catch (e) {}
+                try { if (window.sessionStorage) window.sessionStorage.setItem(ROOM_STORAGE_KEY, clean); } catch (e) {}
+                try {
+                    if (typeof window.name === 'string' && (!window.name || window.name.startsWith('PZ_ROOM:'))) {
+                        window.name = 'PZ_ROOM:' + clean;
+                    }
+                } catch (e) {}
+            }
+
+            function getSavedRoomId() {
+                try {
+                    const ls = window.localStorage && window.localStorage.getItem(ROOM_STORAGE_KEY);
+                    if (ls && ls.trim() && ls.trim() !== '888') return ls.trim();
+                } catch (e) {}
+                try {
+                    const ss = window.sessionStorage && window.sessionStorage.getItem(ROOM_STORAGE_KEY);
+                    if (ss && ss.trim() && ss.trim() !== '888') return ss.trim();
+                } catch (e) {}
+                try {
+                    if (typeof window.name === 'string' && window.name.startsWith('PZ_ROOM:')) {
+                        const wn = window.name.slice('PZ_ROOM:'.length).trim();
+                        if (wn && wn !== '888') return wn;
+                    }
+                } catch (e) {}
+                return memoryRoom || '';
+            }
+
+            // 只要 URL 带有 room 参数，就强制覆盖本地缓存；否则读取已保存的随机房间号
+            const urlParams = new URLSearchParams(window.location.search);
+            const urlRoom = (urlParams.get('room') || '').trim();
+            if (urlRoom && urlRoom !== '888') {
+                saveRoomId(urlRoom);
+            }
+
+            if (urlParams.has('fresh')) {
+                try {
+                    if (window.history && window.history.replaceState) {
+                        const cleanUrl = new URL(window.location.href);
+                        cleanUrl.searchParams.delete('fresh');
+                        window.history.replaceState(null, '', cleanUrl.toString());
+                    }
+                } catch (e) {}
+            }
+
+            function resolveRoomForClient() {
+                const currentParams = new URLSearchParams(window.location.search);
+                const freshUrlRoom = (currentParams.get('room') || '').trim();
+                if (freshUrlRoom && freshUrlRoom !== '888') {
+                    saveRoomId(freshUrlRoom);
+                    return freshUrlRoom;
+                }
+                const saved = getSavedRoomId();
+                if (saved) return saved;
+                const created = 'user_' + Date.now() + '_' + Math.floor(Math.random() * 1000);
+                saveRoomId(created);
+                return created;
+            }
+
+            function buildTargetChatUrl(rawHref, entryOverride) {
+                const roomVal = resolveRoomForClient();
+                const baseHref = rawHref && (rawHref.includes('chat.html') || rawHref.includes('chat_2.html'))
+                    ? rawHref
+                    : CHAT_PAGE_NAME;
+                const url = new URL(baseHref, window.location.href);
+                url.searchParams.set('room', roomVal);
+                if (entryOverride) {
+                    url.searchParams.set('entry', entryOverride);
+                }
+                return url.toString();
+            }
+
+            function decorateAllCustomerServiceLinks() {
+                const roomVal = resolveRoomForClient();
+                document.querySelectorAll('a[href]').forEach(function(link) {
+                    const href = link.getAttribute('href') || '';
+                    if (href.includes('chat.html') || href.includes('chat_2.html')) {
+                        try {
+                            const url = new URL(href, window.location.href);
+                            url.searchParams.set('room', roomVal);
+                            link.setAttribute('href', url.pathname + url.search);
+                        } catch (e) {}
+                    }
+                });
+            }
+
+            function findCustomerServiceTrigger(target) {
+                let node = target;
+                let steps = 0;
+                while (node && node !== document && steps < 6) {
+                    const tag = (node.tagName || '').toLowerCase();
+                    const href = (node.getAttribute && node.getAttribute('href')) || '';
+                    const entryAttr = (node.getAttribute && node.getAttribute('data-cs-entry')) || '';
+                    const text = (node.innerText || '').replace(/\s+/g, '');
+
+                    if (entryAttr || href.includes('chat.html') || href.includes('chat_2.html')) {
+                        return node;
+                    }
+                    if ((tag === 'a' || tag === 'button' || tag === 'div' || tag === 'span') &&
+                        (text === '客服' || text === '联系客服' || text === '在线客服' || text === '买号' || text === '卖号' || text === '消息')) {
+                        return node;
+                    }
+                    node = node.parentElement;
+                    steps++;
+                }
+                return null;
+            }
+
+            document.addEventListener('click', function(e) {
+                const trigger = findCustomerServiceTrigger(e.target);
+                if (!trigger) return;
+
+                const href = (trigger.getAttribute && trigger.getAttribute('href')) || '';
+                const entryAttr = (trigger.getAttribute && trigger.getAttribute('data-cs-entry')) || '';
+                const text = (trigger.innerText || '').replace(/\s+/g, '');
+
+                let entryCode = entryAttr;
+                if (!entryCode) {
+                    if (text.includes('买号')) entryCode = 'buy';
+                    else if (text.includes('卖号')) entryCode = 'sell';
+                    else if (text.includes('消息')) entryCode = 'message';
+                    else entryCode = 'header_cs';
+                }
+
+                if (href.includes('chat.html') || href.includes('chat_2.html') || entryAttr || text === '客服' || text === '联系客服' || text === '在线客服' || text === '买号' || text === '卖号' || text === '消息') {
+                    e.preventDefault();
+                    e.stopPropagation();
+                    window.location.href = buildTargetChatUrl(href, entryCode);
+                }
+            }, true);
+
+            document.addEventListener('DOMContentLoaded', function() {
+                decorateAllCustomerServiceLinks();
+
+                const wrapper = document.getElementById('swiperWrapper');
+                const dots = document.querySelectorAll('.swiper-dot');
+                const container = document.getElementById('swiperContainer');
+                const totalSlides = dots.length;
+                let currentIndex = 0;
+                let autoPlayTimer;
+
+                window.goToSlide = function(index) {
+                    if (index < 0) index = totalSlides - 1;
+                    if (index >= totalSlides) index = 0;
+
+                    currentIndex = index;
+                    wrapper.style.transition = 'transform 0.4s cubic-bezier(0.25, 0.46, 0.45, 0.94)';
+                    wrapper.style.transform = `translateX(-${currentIndex * 100}%)`;
+
+                    dots.forEach((dot, i) => {
+                        dot.classList.toggle('active', i === currentIndex);
+                    });
+                };
+
+                function startAutoPlay() {
+                    autoPlayTimer = setInterval(() => {
+                        goToSlide(currentIndex + 1);
+                    }, 3500);
+                }
+
+                function stopAutoPlay() {
+                    clearInterval(autoPlayTimer);
+                }
+
+                dots.forEach((dot, index) => {
+                    dot.addEventListener('click', () => {
+                        stopAutoPlay();
+                        goToSlide(index);
+                        startAutoPlay();
+                    });
+                });
+
+                let startX = 0;
+                let endX = 0;
+
+                container.addEventListener('touchstart', function(e) {
+                    startX = e.touches[0].clientX;
+                    stopAutoPlay();
+                }, { passive: true });
+
+                container.addEventListener('touchmove', function(e) {
+                    endX = e.touches[0].clientX;
+                }, { passive: true });
+
+                container.addEventListener('touchend', function() {
+                    let diff = startX - endX;
+                    if (Math.abs(diff) > 50) {
+                        if (diff > 0) {
+                            goToSlide(currentIndex + 1);
+                        } else {
+                            goToSlide(currentIndex - 1);
+                        }
+                    }
+                    startAutoPlay();
+                });
+
+                startAutoPlay();
+            });
+
+            window.addEventListener('pageshow', function() {
+                resolveRoomForClient();
+                decorateAllCustomerServiceLinks();
+            });
+        })();
+    </script>
+</body>
+</html>
